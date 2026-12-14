@@ -8,59 +8,30 @@ services:
     depends_on:
       - backend
     networks:
-      - pentest-network
+      - tienda-network
 
   backend:
-    build: ${BUILD}
+    build: ./backend
     ports:
-      - ${PORTS_BACKEND}
-    env_file:
-      - ${NAME_ENVIROMENT}
+      - "3000:3000"
     environment:
-      - PORT=${PORT}
-      - DB_HOST=${DB_HOST}
-      - DB_USER=${DB_USER}
-      - DB_PASSWORD=${DB_PASSWORD}
-      - DB_NAME=${DB_NAME}
-      - JWT_SECRET=${JWT_SECRET}
-      - ROLE_ADMIN_NAME=${ROLE_ADMIN_NAME}
-      - ROLE_BASIC_NAME=${ROLE_BASIC_NAME}
-      - ADMIN_NAME=${ADMIN_NAME}
-      - ADMIN_EMAIL=${ADMIN_EMAIL}
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
-      - BASIC_NAME=${BASIC_NAME}
-      - BASIC_EMAIL=${BASIC_EMAIL}
-      - BASIC_PASSWORD=${BASIC_PASSWORD}
-      - AWS_REGION=${AWS_REGION}
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-      - AWS_ENDPOINT_URL=${AWS_ENDPOINT_URL}
-      - AWS_SECRET_ID=${AWS_SECRET_ID}
+      - PORT=3000
+      - AWS_REGION=eu-north-1
+      - AWS_ENDPOINT_URL=http://floci:4566
+      - AWS_ACCESS_KEY_ID=mock_access_key
+      - AWS_SECRET_ACCESS_KEY=mock_secret_key
     depends_on:
-      - ${DB_HOST}
+      - floci
     networks:
-      - pentest-network
+      - tienda-network
 
-  db:
-    image: ${IMAGE}
-    restart: ${RESTART}
-    env_file:
-      - ${NAME_ENVIROMENT}
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
+  floci:
+    image: floci/floci:latest
     ports:
-      - ${PORTS_DB}
-    volumes:
-      - ${VOLUMES}
+      - "4566:4566"
     networks:
-      - pentest-network
+      - tienda-network
 
 networks:
-  pentest-network:
-    driver: ${DRIVER}
-
-volumes:
-  mariadb_data:
+  tienda-network:
+    driver: bridge

@@ -2,10 +2,10 @@ const express = require("express");
 const cors = require("cors");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, HeadBucketCommand, CreateBucketCommand } = require('@aws-sdk/client-s3');
 const { SecretsManagerClient, GetSecretValueCommand } = require('@aws-sdk/client-secrets-manager');
-const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-const { DynamoDBDocumentClient, PutCommand, GetCommand, ScanCommand, QueryCommand } = require("@aws-sdk/lib-dynamodb");
+const { DynamoDBClient, CreateTableCommand, DescribeTableCommand } = require("@aws-sdk/client-dynamodb");
+const { DynamoDBDocumentClient, PutCommand, GetCommand, ScanCommand, QueryCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
 
 const app = express();
 app.use(express.json());
@@ -37,8 +37,8 @@ let JWT_SECRET = process.env.JWT_SECRET || "fallback_secret_jwt";
 // -------------------------------------------------------------
 async function loadSecretsFromCloud() {
   try {
-    const command = new GetSecretValueCommand({ 
-      SecretId: process.env.AWS_SECRET_ID || "app-production-credentials-seguro" 
+    const command = new GetSecretValueCommand({
+      SecretId: process.env.AWS_SECRET_ID || "tienda/db_credentials"
     });
     const response = await secretsClient.send(command);
     if (response.SecretString) {
@@ -58,9 +58,96 @@ async function loadSecretsFromCloud() {
 // -------------------------------------------------------------
 // 🌱 Inicialización y Seeders en DynamoDB (NoSQL)
 // -------------------------------------------------------------
+async function ensureUsersTable() {
+  const tableName = "Users";
+  try {
+    await dynamoClient.send(new DescribeTableCommand({ TableName: tableName }));
+  } catch (err) {
+    if (err.name === "ResourceNotFoundException") {
+      await dynamoClient.send(new CreateTableCommand({
+        TableName: tableName,
+        AttributeDefinitions: [{ AttributeName: "email", AttributeType: "S" }],
+        KeySchema: [{ AttributeName: "email", KeyType: "HASH" }],
+        BillingMode: "PAY_PER_REQUEST",
+      }));
+      console.log(`Tabla ${tableName} creada en DynamoDB.`);
+    } else {
+      throw err;
+    }
+  }
+}
+
+async function ensureServicesTable(dynamoClient) {
+  try {
+    await dynamoClient.send(new DescribeTableCommand({ TableName: "Services" }));
+  } catch (err) {
+    if (err.name === "ResourceNotFoundException" || err.$metadata?.httpStatusCode === 400) {
+      await dynamoClient.send(new CreateTableCommand({
+        TableName: "Services",
+        AttributeDefinitions: [{ AttributeName: "id", AttributeType: "S" }],
+        KeySchema: [{ AttributeName: "id", KeyType: "HASH" }],
+        BillingMode: "PAY_PER_REQUEST"
+      }));
+      console.log("✔ Tabla Services creada en DynamoDB.");
+    } else {
+      throw err;
+    }
+  }
+}
+
+async function ensureInformesSeguridadTable(dynamoClient) {
+  try {
+    await dynamoClient.send(new DescribeTableCommand({ TableName: "InformesSeguridad" }));
+  } catch (err) {
+    if (err.name === "ResourceNotFoundException" || err.$metadata?.httpStatusCode === 400) {
+      await dynamoClient.send(new CreateTableCommand({
+        TableName: "InformesSeguridad",
+        AttributeDefinitions: [
+          { AttributeName: "userId", AttributeType: "S" },
+          { AttributeName: "reportId", AttributeType: "S" }
+        ],
+        KeySchema: [
+          { AttributeName: "userId", KeyType: "HASH" },
+          { AttributeName: "reportId", KeyType: "RANGE" }
+        ],
+        BillingMode: "PAY_PER_REQUEST"
+      }));
+      console.log("✔ Tabla InformesSeguridad creada en DynamoDB.");
+    } else {
+      throw err;
+    }
+  }
+}
+
+async function ensureSolicitudesTable(dynamoClient) {
+  try {
+    await dynamoClient.send(new DescribeTableCommand({ TableName: "SolicitudesServicios" }));
+  } catch (err) {
+    if (err.name === "ResourceNotFoundException" || err.$metadata?.httpStatusCode === 400) {
+      await dynamoClient.send(new CreateTableCommand({
+        TableName: "SolicitudesServicios",
+        AttributeDefinitions: [{ AttributeName: "requestId", AttributeType: "S" }],
+        KeySchema: [{ AttributeName: "requestId", KeyType: "HASH" }],
+        BillingMode: "PAY_PER_REQUEST"
+      }));
+      console.log("✔ Tabla SolicitudesServicios creada en DynamoDB.");
+    } else {
+      throw err;
+    }
+  }
+}
+
 async function initNoSQLData() {
+
   try {
     console.log("⏳ Verificando e inicializando datos en DynamoDB...");
+
+    // Dentro de tu bloque try antes del ScanCommand:
+
+    await ensureUsersTable();
+    await ensureServicesTable(dynamoClient);
+    await ensureInformesSeguridadTable(dynamoClient);
+    await ensureSolicitudesTable(dynamoClient);
 
     // 1. Seeders: Catálogo de Servicios Iniciales
     const servicesScan = await docClient.send(new ScanCommand({ TableName: "Services" }));
@@ -86,19 +173,23 @@ async function initNoSQLData() {
     const adminEmail = process.env.ADMIN_EMAIL || "admin@pentest.com";
     const adminPass = process.env.ADMIN_PASSWORD || "Admin123*";
     const adminName = process.env.ADMIN_NAME || "Administrador";
+    const adminLastName = process.env.ADMIN_LAST_NAME || "Sistema";
+    const adminPhone = process.env.ADMIN_PHONE || "";
 
-    const adminCheck = await docClient.send(new GetCommand({
+    const adminCheck = docClient.send(new GetCommand({
       TableName: "Users",
       Key: { email: adminEmail }
     }));
 
     if (!adminCheck.Item) {
       const hashedPassword = await bcrypt.hash(adminPass, 10);
-      await docClient.send(new PutCommand({
+      docClient.send(new PutCommand({
         TableName: "Users",
         Item: {
           email: adminEmail,
           name: adminName,
+          last_name: adminLastName,
+          phone: adminPhone,
           password: hashedPassword,
           roles: [process.env.ROLE_ADMIN_NAME || "admin"],
           created_at: new Date().toISOString()
@@ -111,19 +202,23 @@ async function initNoSQLData() {
     const basicEmail = process.env.BASIC_EMAIL || "user@pentest.com";
     const basicPass = process.env.BASIC_PASSWORD || "User123*";
     const basicName = process.env.BASIC_NAME || "Usuario Básico";
+    const basicLastName = process.env.BASIC_LAST_NAME || "Demo";
+    const basicPhone = process.env.BASIC_PHONE || "";
 
-    const basicCheck = await docClient.send(new GetCommand({
+    const basicCheck = docClient.send(new GetCommand({
       TableName: "Users",
       Key: { email: basicEmail }
     }));
 
     if (!basicCheck.Item) {
       const hashedPassword = await bcrypt.hash(basicPass, 10);
-      await docClient.send(new PutCommand({
+      docClient.send(new PutCommand({
         TableName: "Users",
         Item: {
           email: basicEmail,
           name: basicName,
+          last_name: basicLastName,
+          phone: basicPhone,
           password: hashedPassword,
           roles: [process.env.ROLE_BASIC_NAME || "basic"],
           created_at: new Date().toISOString()
@@ -131,7 +226,6 @@ async function initNoSQLData() {
       }));
       console.log(`👤 Seeder: Usuario Básico (${basicEmail}) creado en DynamoDB.`);
     }
-
     console.log("🚀 Base de datos NoSQL (DynamoDB) inicializada correctamente.");
   } catch (err) {
     console.error("❌ Error al inicializar DynamoDB (¿Están creadas las tablas en LocalStack?):", err.message);
@@ -168,7 +262,7 @@ function requireRole(roleName) {
 
 // 1. Registro de Usuarios (NoSQL)
 app.post("/api/v1/register", async (req, res) => {
-  const { email, password, name } = req.body;
+  const { email, password, name, last_name, phone } = req.body;
 
   if (!email || !password) {
     return res.status(400).json({ status: "error", message: "Email y contraseña requeridos." });
@@ -190,8 +284,10 @@ app.post("/api/v1/register", async (req, res) => {
       Item: {
         email,
         name: name || "Cliente",
+        last_name: last_name || "",
+        phone: phone || "",
         password: hashedPassword,
-        roles: ["basic"], // Rol por defecto
+        roles: ["basic"],
         created_at: new Date().toISOString()
       }
     }));
@@ -264,47 +360,191 @@ app.get("/api/v1/services", async (req, res) => {
 
 // 4. Subir Informe de Auditoría a S3 de LocalStack y registrar metadatos en DynamoDB
 app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
+  const { fileName, fileBase64, fileContent, reportId, targetEmail, contentType } = req.body;
+
+  if (!fileName || (!fileBase64 && !fileContent) || !reportId) {
+    return res.status(400).json({
+      error: "Faltan datos: fileName, archivo/fileContent y reportId son requeridos."
+    });
+  }
+
+  const bucketName = process.env.S3_BUCKET_NAME || "tienda-servicios-assets-seguro";
+  const ownerEmail = String(targetEmail || req.user.email || "").trim().toLowerCase();
+  const cleanReportId = String(reportId).trim();
+  const s3Key = `${ownerEmail}/${cleanReportId}-${fileName}`;
+  const bodyData = fileBase64 ? Buffer.from(fileBase64, "base64") : fileContent;
+  const finalContentType = fileBase64 ? (contentType || "application/pdf") : "text/plain";
+
+  const item = {
+    userId: ownerEmail,
+    reportId: cleanReportId,
+    userEmail: ownerEmail,
+    fileName,
+    s3Key,
+    contentType: finalContentType,
+    uploadedAt: new Date().toISOString()
+  };
+
   try {
-    const { fileName, fileContent, reportId } = req.body;
-    
-    if (!fileName || !fileContent || !reportId) {
-      return res.status(400).json({ error: "Faltan datos: fileName, fileContent y reportId son requeridos." });
-    }
-
-    const bucketName = process.env.S3_BUCKET_NAME || "tienda-servicios-assets-seguro";
-
-    // 1. Subir archivo a S3
-    const uploadParams = {
-      Bucket: bucketName,
-      Key: `${req.user.email}/${fileName}`,
-      Body: fileContent,
-      ContentType: "text/plain"
-    };
-
-    await s3Client.send(new PutObjectCommand(uploadParams));
-
-    // 2. Guardar metadatos en la tabla NoSQL (InformesSeguridad)
+    // 1. Reserva atómica en DynamoDB: comprueba que no exista y guarda en una sola operación
     await docClient.send(new PutCommand({
       TableName: "InformesSeguridad",
-      Item: {
-        reportId: reportId,
-        userId: req.user.email,
-        fileName: fileName,
-        s3Key: `${req.user.email}/${fileName}`,
-        uploadedAt: new Date().toISOString()
-      }
+      Item: item,
+      ConditionExpression: "attribute_not_exists(reportId)"
+    }));
+  } catch (error) {
+    if (error.name === "ConditionalCheckFailedException") {
+      return res.status(409).json({
+        error: "Ya existe un informe con ese reportId para este usuario."
+      });
+    }
+    console.error("Error al registrar metadatos en DynamoDB:", error);
+    return res.status(500).json({ error: "Error interno al registrar el informe" });
+  }
+
+  try {
+    // 2. Subida a S3 con la misma ruta guardada en s3Key
+    await s3Client.send(new PutObjectCommand({
+      Bucket: bucketName,
+      Key: s3Key,
+      Body: bodyData,
+      ContentType: finalContentType
     }));
 
-    res.json({
+    return res.json({
       status: "success",
-      message: "Informe subido correctamente a S3 y metadatos registrados en DynamoDB",
-      reportId
+      message: "Informe registrado en DynamoDB y subido correctamente a S3",
+      reportId: cleanReportId,
+      s3Key
     });
   } catch (error) {
-    console.error("Error al subir archivo a S3/DynamoDB:", error);
-    res.status(500).json({ error: "Error interno al procesar el informe de seguridad" });
+    // 3. Compensación: si falla S3, revertimos el registro de DynamoDB
+    try {
+      await docClient.send(new DeleteCommand({
+        TableName: "InformesSeguridad",
+        Key: {
+          userId: ownerEmail,
+          reportId: cleanReportId
+        }
+      }));
+    } catch (rollbackError) {
+      console.error("Error al revertir ítem en DynamoDB tras fallo en S3:", rollbackError);
+    }
+
+    console.error("Error al subir archivo a S3:", error);
+    return res.status(500).json({ error: "Error interno al subir el informe a S3" });
   }
 });
+
+
+
+// Crear solicitud de servicio (usuario basic o autenticado)
+
+const crypto = require("crypto");
+
+app.post("/api/v1/service-requests", authenticateToken, async (req, res) => {
+  try {
+    const { serviceId, serviceTitle, price, notes } = req.body;
+    if (!serviceId && !serviceTitle) {
+      return res.status(400).json({ error: "Faltan datos del servicio solicitado." });
+    }
+
+    const requestId = `req-${crypto.randomUUID().slice(0, 8)}`;
+    const newRequest = {
+      requestId,
+      userEmail: req.user.email,
+      userRole: req.user.role || req.user.rol || "basic",
+      serviceId: serviceId || "",
+      serviceTitle: serviceTitle || "Servicio de Auditoría",
+      price: price ?? null,
+      notes: notes || "",
+      status: "Pendiente",
+      createdAt: new Date().toISOString()
+    };
+
+    await docClient.send(new PutCommand({
+      TableName: "SolicitudesServicios",
+      Item: newRequest
+    }));
+
+    res.status(201).json({
+      status: "success",
+      request: newRequest
+    });
+  } catch (error) {
+    console.error("Error al registrar solicitud de servicio:", error);
+    res.status(500).json({ error: "Error interno al guardar la solicitud de servicio" });
+  }
+});
+
+// Listar solicitudes de servicios (admin ve todas; basic ve las suyas)
+app.get("/api/v1/service-requests", authenticateToken, async (req, res) => {
+  try {
+    const rawRole = Array.isArray(req.user.roles) ? req.user.roles[0] : (req.user.roles || req.user.role || req.user.rol || "");
+    const role = String(rawRole).toLowerCase();
+
+    const scanResult = await docClient.send(new ScanCommand({
+      TableName: "SolicitudesServicios"
+    }));
+
+    const allItems = scanResult.Items || [];
+
+    const items = role === "admin"
+      ? allItems
+      : allItems.filter((item) => item.userEmail === req.user.email);
+
+    items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    res.json({ requests: items });
+  } catch (error) {
+    console.error("Error al obtener solicitudes de servicios:", error);
+    res.status(500).json({ error: "Error al consultar solicitudes de servicios" });
+  }
+});
+
+  
+// Obtener informes de seguridad filtrados por userId
+app.get("/api/v1/reports", authenticateToken, async (req, res) => {
+  try {
+    const requestedEmail = String(req.query.userId || req.query.email || req.user.email || "")
+      .trim()
+      .toLowerCase();
+    const requesterEmail = String(req.user.email || "").trim().toLowerCase();
+
+    if (!requestedEmail) {
+      return res.status(400).json({ error: "El parámetro userId es requerido." });
+    }
+
+    // Evita que un usuario consulte informes de otro correo salvo que tenga rol admin
+    const isAdmin = req.user.role === "admin";
+    if (!isAdmin && requestedEmail !== requesterEmail) {
+      return res.status(403).json({ error: "No tienes permiso para ver los informes de otro usuario." });
+    }
+
+    const result = await docClient.send(new QueryCommand({
+      TableName: "InformesSeguridad",
+      KeyConditionExpression: "userId = :uid",
+      ExpressionAttributeValues: {
+        ":uid": requestedEmail
+      },
+      // Opcional: orden descendente por reportId (false = de mayor a menor)
+      ScanIndexForward: false
+    }));
+
+    const reports = result.Items || [];
+
+    return res.json({
+      status: "success",
+      userId: requestedEmail,
+      count: reports.length,
+      reports
+    });
+  } catch (error) {
+    console.error("Error al consultar informes en DynamoDB:", error);
+    return res.status(500).json({ error: "Error interno al obtener los informes de seguridad" });
+  }
+});
+
 
 // -------------------------------------------------------------
 // 🚀 Arranque del Servidor

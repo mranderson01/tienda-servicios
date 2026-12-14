@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" class="h-full bg-slate-950 text-slate-100">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -36,34 +37,42 @@
     ::-webkit-scrollbar {
       width: 8px;
     }
+
     ::-webkit-scrollbar-track {
       background: #090d16;
     }
+
     ::-webkit-scrollbar-thumb {
       background: #1e293b;
       border-radius: 4px;
     }
+
     ::-webkit-scrollbar-thumb:hover {
       background: #334155;
     }
+
     .cyber-glow {
       box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
     }
+
     .cyber-glow-hover:hover {
       box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
     }
   </style>
 </head>
-<body class="h-full flex flex-col font-sans bg-slate-950 text-slate-200 antialiased selection:bg-cyan-500 selection:text-black">
+
+<body
+  class="h-full flex flex-col font-sans bg-slate-950 text-slate-200 antialiased selection:bg-cyan-500 selection:text-black">
 
   <!-- Toast / Notification Center -->
-  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none">
+  </div>
 
   <!-- Navbar Navigation Header -->
   <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16">
-        
+
         <!-- Brand Logo -->
         <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('catalog')">
           <div class="p-2 bg-cyan-500/10 border border-cyan-500/30 rounded-lg text-cyan-400">
@@ -73,19 +82,23 @@
             <span class="text-lg font-bold tracking-wider text-white flex items-center gap-2">
               Pentesting <span class="text-cyan-400">Cloud Store</span>
             </span>
-            <span class="text-[10px] text-slate-400 uppercase tracking-widest block -mt-1">Security & Multi-Cloud Ops</span>
+            <span class="text-[10px] text-slate-400 uppercase tracking-widest block -mt-1">Security & Multi-Cloud
+              Ops</span>
           </div>
         </div>
 
         <!-- Navigation Links -->
         <nav class="hidden md:flex items-center gap-1">
-          <button onclick="navigateTo('catalog')" id="nav-catalog" class="px-3 py-2 rounded-md text-sm font-medium transition text-cyan-400 bg-slate-800/80 hover:bg-slate-800">
+          <button onclick="navigateTo('catalog')" id="nav-catalog"
+            class="px-3 py-2 rounded-md text-sm font-medium transition text-cyan-400 bg-slate-800/80 hover:bg-slate-800">
             <i class="fa-solid fa-list-check mr-1.5"></i> Catálogo
           </button>
-          <button onclick="navigateTo('profile')" id="nav-profile" class="hidden px-3 py-2 rounded-md text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">
+          <button onclick="navigateTo('profile')" id="nav-profile"
+            class="hidden px-3 py-2 rounded-md text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">
             <i class="fa-solid fa-user-shield mr-1.5"></i> Mi Perfil
           </button>
-          <button onclick="navigateTo('admin')" id="nav-admin" class="hidden px-3 py-2 rounded-md text-sm font-medium transition text-amber-400/90 hover:text-amber-300 hover:bg-amber-500/10 border border-amber-500/20">
+          <button onclick="navigateTo('admin')" id="nav-admin"
+            class="hidden px-3 py-2 rounded-md text-sm font-medium transition text-amber-400/90 hover:text-amber-300 hover:bg-amber-500/10 border border-amber-500/20">
             <i class="fa-solid fa-key mr-1.5"></i> Panel Admin
           </button>
         </nav>
@@ -94,10 +107,12 @@
         <div class="flex items-center gap-3">
           <!-- Auth Actions (When Logged Out) -->
           <div id="auth-buttons-logged-out" class="flex items-center gap-2">
-            <button onclick="navigateTo('login')" id="nav-login" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition">
+            <button onclick="navigateTo('login')" id="nav-login"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition">
               Iniciar Sesión
             </button>
-            <button onclick="navigateTo('register')" id="nav-register" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-cyan-500 text-slate-950 font-semibold hover:bg-cyan-400 transition shadow-lg shadow-cyan-500/20">
+            <button onclick="navigateTo('register')" id="nav-register"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium bg-cyan-500 text-slate-950 font-semibold hover:bg-cyan-400 transition shadow-lg shadow-cyan-500/20">
               Registrarse
             </button>
           </div>
@@ -108,7 +123,9 @@
               <div id="user-display-name" class="text-sm font-semibold text-slate-200">Usuario</div>
               <div id="user-display-role" class="text-[11px] text-cyan-400 font-mono">Rol: Basic</div>
             </div>
-            <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition" title="Cerrar Sesión">
+            <button onclick="logout()"
+              class="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition"
+              title="Cerrar Sesión">
               <i class="fa-solid fa-right-from-bracket text-lg"></i>
             </button>
           </div>
@@ -122,12 +139,14 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
     <!-- Backend Status Banner -->
-    <div id="api-status-banner" class="mb-6 p-3 rounded-lg border text-xs font-mono flex items-center justify-between bg-slate-900/60 border-slate-800 text-slate-400">
+    <div id="api-status-banner"
+      class="mb-6 p-3 rounded-lg border text-xs font-mono flex items-center justify-between bg-slate-900/60 border-slate-800 text-slate-400">
       <div class="flex items-center gap-2">
         <span id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
         <span id="api-status-text">Comprobando conexión con la API en http://localhost:3000...</span>
       </div>
-      <button onclick="checkBackendHealth()" class="hover:underline text-cyan-400"><i class="fa-solid fa-rotate-right mr-1"></i> Recomprobar</button>
+      <button onclick="checkBackendHealth()" class="hover:underline text-cyan-400"><i
+          class="fa-solid fa-rotate-right mr-1"></i> Recomprobar</button>
     </div>
 
     <!-- VIEW 1: CATALOGO DE SERVICIOS -->
@@ -137,11 +156,13 @@
           <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
             Catálogo de Servicios de Auditoría
           </h1>
-          <p class="text-slate-400 text-sm mt-1">Evaluación de vulnerabilidades y servicios de ciberseguridad para infraestructuras Cloud.</p>
+          <p class="text-slate-400 text-sm mt-1">Evaluación de vulnerabilidades y servicios de ciberseguridad para
+            infraestructuras Cloud.</p>
         </div>
         <div class="flex items-center gap-2">
           <span class="text-xs text-slate-400">Filtrar:</span>
-          <span class="px-2.5 py-1 text-xs rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">Todos los servicios</span>
+          <span class="px-2.5 py-1 text-xs rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">Todos
+            los servicios</span>
         </div>
       </div>
 
@@ -171,7 +192,8 @@
             <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Correo Electrónico</label>
             <div class="relative">
               <i class="fa-solid fa-envelope absolute left-3 top-3 text-slate-500 text-sm"></i>
-              <input type="email" id="login-email" required placeholder="admin@pentest.com" class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
+              <input type="email" id="login-email" required placeholder="admin@pentest.com"
+                class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
             </div>
           </div>
 
@@ -179,11 +201,13 @@
             <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Contraseña</label>
             <div class="relative">
               <i class="fa-solid fa-key absolute left-3 top-3 text-slate-500 text-sm"></i>
-              <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
+              <input type="password" id="login-password" required placeholder="••••••••"
+                class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
             </div>
           </div>
 
-          <button type="submit" class="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg text-sm transition shadow-lg shadow-cyan-500/20 mt-2">
+          <button type="submit"
+            class="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg text-sm transition shadow-lg shadow-cyan-500/20 mt-2">
             Ingresar al Portal
           </button>
         </form>
@@ -191,8 +215,10 @@
         <!-- Quick Credentials Hint for Testing -->
         <div class="mt-6 p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs text-slate-400 space-y-1">
           <div class="font-semibold text-slate-300">💡 Usuarios por defecto de la base de datos:</div>
-          <div>• Admin: <code class="text-cyan-400">admin@pentest.com</code> / <code class="text-cyan-400">Admin123*</code></div>
-          <div>• Cliente: <code class="text-cyan-400">user@pentest.com</code> / <code class="text-cyan-400">User123*</code></div>
+          <div>• Admin: <code class="text-cyan-400">admin@pentest.com</code> / <code
+              class="text-cyan-400">Admin123*</code></div>
+          <div>• Cliente: <code class="text-cyan-400">user@pentest.com</code> / <code
+              class="text-cyan-400">User123*</code></div>
         </div>
       </div>
     </section>
@@ -213,7 +239,8 @@
             <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Nombre Completo</label>
             <div class="relative">
               <i class="fa-solid fa-user absolute left-3 top-3 text-slate-500 text-sm"></i>
-              <input type="text" id="reg-name" required placeholder="Juan Pérez" class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
+              <input type="text" id="reg-name" required placeholder="Juan Pérez"
+                class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
             </div>
           </div>
 
@@ -221,7 +248,8 @@
             <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Correo Electrónico</label>
             <div class="relative">
               <i class="fa-solid fa-envelope absolute left-3 top-3 text-slate-500 text-sm"></i>
-              <input type="email" id="reg-email" required placeholder="cliente@empresa.com" class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
+              <input type="email" id="reg-email" required placeholder="cliente@empresa.com"
+                class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
             </div>
           </div>
 
@@ -229,11 +257,13 @@
             <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Contraseña</label>
             <div class="relative">
               <i class="fa-solid fa-key absolute left-3 top-3 text-slate-500 text-sm"></i>
-              <input type="password" id="reg-password" required placeholder="••••••••" class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
+              <input type="password" id="reg-password" required placeholder="••••••••"
+                class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
             </div>
           </div>
 
-          <button type="submit" class="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg text-sm transition shadow-lg shadow-cyan-500/20 mt-2">
+          <button type="submit"
+            class="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg text-sm transition shadow-lg shadow-cyan-500/20 mt-2">
             Crear Cuenta de Cliente
           </button>
         </form>
@@ -243,21 +273,26 @@
     <!-- VIEW 4: PERFIL DE USUARIO & MIS INFORMES -->
     <section id="view-profile" class="view-section hidden space-y-6">
       <!-- Profile Header Card -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div
+        class="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div class="flex items-center gap-4">
-          <div class="w-16 h-16 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center text-2xl font-bold text-white shadow-lg shadow-cyan-500/20">
+          <div
+            class="w-16 h-16 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center text-2xl font-bold text-white shadow-lg shadow-cyan-500/20">
             <span id="profile-avatar">U</span>
           </div>
           <div>
             <h2 id="profile-name" class="text-xl font-bold text-white">Nombre Usuario</h2>
             <p id="profile-email" class="text-sm text-slate-400 font-mono">email@ejemplo.com</p>
             <div class="flex items-center gap-2 mt-2" id="profile-roles-container">
-              <span class="px-2 py-0.5 text-xs rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-mono">Rol: Basic</span>
+              <span
+                class="px-2 py-0.5 text-xs rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-mono">Rol:
+                Basic</span>
             </div>
           </div>
         </div>
 
-        <button onclick="loadUserReports()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+        <button onclick="loadUserReports()"
+          class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 rounded-lg text-sm font-semibold transition flex items-center gap-2">
           <i class="fa-solid fa-file-pdf text-red-400"></i> Ver Informes de Mis Proyectos
         </button>
       </div>
@@ -268,27 +303,32 @@
           <h3 class="text-lg font-bold text-white flex items-center gap-2">
             <i class="fa-solid fa-folder-closed text-cyan-400"></i> Informes de Seguridad y Auditorías Asignadas
           </h3>
-          <span id="report-count-badge" class="text-xs bg-slate-800 text-slate-400 px-2.5 py-1 rounded-full">0 informes</span>
+          <span id="report-count-badge" class="text-xs bg-slate-800 text-slate-400 px-2.5 py-1 rounded-full">0
+            informes</span>
         </div>
 
         <div id="user-reports-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- Carga dinamica de informes -->
           <div class="col-span-full p-8 text-center bg-slate-900/50 border border-slate-800 rounded-xl text-slate-500">
             <i class="fa-solid fa-clipboard-check text-3xl mb-2 text-slate-600"></i>
-            <p class="text-sm">Haz clic en "Ver Informes de Mis Proyectos" para consultar las auditorías disponibles en S3 / DynamoDB.</p>
+            <p class="text-sm">Haz clic en "Ver Informes de Mis Proyectos" para consultar las auditorías disponibles en
+              S3 / DynamoDB.</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- VIEW 5: PANEL ADMIN (Subir informes a S3 / DynamoDB) -->
+    <!-- VIEW 5: PANEL ADMIN (Subir informes a S3 / DynamoDB) -->
     <section id="view-admin" class="view-section hidden space-y-6">
       <div class="border-b border-slate-800 pb-4">
-        <div class="inline-flex items-center gap-2 text-xs font-mono px-2.5 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-md mb-2">
+        <div
+          class="inline-flex items-center gap-2 text-xs font-mono px-2.5 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-md mb-2">
           <i class="fa-solid fa-shield-cat"></i> Acceso Restringido: Administrador
         </div>
         <h1 class="text-2xl font-bold text-white">Gestión y Carga de Informes de Pentesting</h1>
-        <p class="text-slate-400 text-sm mt-1">Sube informes de auditoría asignados a clientes directamente al bucket S3 y registra metadatos en DynamoDB.</p>
+        <p class="text-slate-400 text-sm mt-1">Sube informes de auditoría asignados a clientes directamente al bucket S3
+          y registra metadatos en DynamoDB.</p>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -301,25 +341,31 @@
           <form id="form-upload-report" onsubmit="handleUploadReport(event)" class="space-y-4">
             <div>
               <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">ID de Reporte / Proyecto</label>
-              <input type="text" id="report-id" required placeholder="rep-101" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500">
+              <input type="text" id="report-id" required placeholder="rep-101"
+                class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500">
             </div>
 
             <div>
               <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Email del Cliente Destino</label>
-              <input type="email" id="report-target-user" required placeholder="user@pentest.com" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500">
+              <input type="email" id="report-target-user" required placeholder="user@pentest.com"
+                class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500">
             </div>
 
             <div>
               <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Nombre del Archivo S3</label>
-              <input type="text" id="report-filename" required placeholder="auditoria-web-owasp.txt" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500">
+              <input type="text" id="report-filename" required placeholder="auditoria-web-owasp.pdf"
+                class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500">
             </div>
 
             <div>
-              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Contenido / Resumen Ejecutivo</label>
-              <textarea id="report-content" rows="4" required placeholder="Resultados de la evaluación de vulnerabilidades: 0 Críticas, 2 Altas corregidas..." class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:border-cyan-500"></textarea>
+              <label for="reportFile" class="block text-xs font-semibold uppercase text-slate-300 mb-1">Archivo PDF del
+                Informe</label>
+              <input type="file" id="reportFile" accept="application/pdf,.pdf" required
+                class="w-full text-sm text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-cyan-400 hover:file:bg-slate-700" />
             </div>
 
-            <button type="submit" class="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-sm transition shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2">
+            <button type="submit"
+              class="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-sm transition shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2">
               <i class="fa-solid fa-upload"></i> Subir a S3 & Registar en DynamoDB
             </button>
           </form>
@@ -327,9 +373,12 @@
 
         <!-- Lista de Informes Registrados (Histórico General) -->
         <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl flex flex-col">
-          <h3 class="text-md font-bold text-white flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-            <span class="flex items-center gap-2"><i class="fa-solid fa-list-ul text-cyan-400"></i> Registro Global de Informes</span>
-            <button onclick="renderAdminReportList()" class="text-xs text-cyan-400 hover:underline"><i class="fa-solid fa-arrows-rotate"></i> Actualizar</button>
+          <h3
+            class="text-md font-bold text-white flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-list-ul text-cyan-400"></i> Registro Global de
+              Informes</span>
+            <button type="button" onclick="renderAdminReportList()" class="text-xs text-cyan-400 hover:underline"><i
+                class="fa-solid fa-arrows-rotate"></i> Actualizar</button>
           </h3>
 
           <div class="overflow-x-auto flex-1">
@@ -349,33 +398,76 @@
           </div>
         </div>
       </div>
+
+      <!-- Solicitudes de Servicios creadas por usuarios basic -->
+      <div id="admin-service-requests-section"
+        class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <h3 class="text-md font-bold text-white">Solicitudes de Servicios (Usuarios Basic)</h3>
+            <p class="text-slate-400 text-xs mt-0.5">Peticiones de auditoría enviadas desde el catálogo por clientes.
+            </p>
+          </div>
+          <button type="button" onclick="renderAdminServiceRequests()" class="text-xs text-cyan-400 hover:underline">
+            <i class="fa-solid fa-arrows-rotate"></i> Actualizar
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800">
+              <tr>
+                <th class="px-4 py-3">ID Solicitud</th>
+                <th class="px-4 py-3">Usuario (Rol)</th>
+                <th class="px-4 py-3">Servicio</th>
+                <th class="px-4 py-3">Precio</th>
+                <th class="px-4 py-3">Estado</th>
+                <th class="px-4 py-3">Fecha</th>
+              </tr>
+            </thead>
+            <tbody id="admin-service-requests-body" class="divide-y divide-slate-800">
+              <tr>
+                <td colspan="6" class="px-4 py-3 text-slate-400">Cargando solicitudes...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
   </main>
 
   <!-- Modal para previsualizar contenido del Informe -->
-  <div id="report-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+  <div id="report-modal"
+    class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-xl w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <h3 id="modal-report-title" class="font-bold text-white flex items-center gap-2">
           <i class="fa-solid fa-file-lines text-cyan-400"></i> Detalle del Informe
         </h3>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i
+            class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
       <div class="space-y-2 text-xs font-mono text-slate-400 bg-slate-950 p-3 rounded-lg border border-slate-800">
-        <div><span class="text-slate-500">ID Reporte:</span> <span id="modal-report-id" class="text-cyan-400"></span></div>
-        <div><span class="text-slate-500">Cliente Asignado:</span> <span id="modal-report-user" class="text-white"></span></div>
-        <div><span class="text-slate-500">Archivo S3 Key:</span> <span id="modal-report-key" class="text-amber-400"></span></div>
+        <div><span class="text-slate-500">ID Reporte:</span> <span id="modal-report-id" class="text-cyan-400"></span>
+        </div>
+        <div><span class="text-slate-500">Cliente Asignado:</span> <span id="modal-report-user"
+            class="text-white"></span></div>
+        <div><span class="text-slate-500">Archivo S3 Key:</span> <span id="modal-report-key"
+            class="text-amber-400"></span></div>
       </div>
 
       <div>
         <label class="block text-xs uppercase text-slate-400 font-semibold mb-1">Contenido / Dictamen:</label>
-        <div id="modal-report-body" class="bg-slate-950 border border-slate-800 p-4 rounded-lg text-sm font-mono text-slate-200 whitespace-pre-wrap max-h-60 overflow-y-auto"></div>
+        <div id="modal-report-body"
+          class="bg-slate-950 border border-slate-800 p-4 rounded-lg text-sm font-mono text-slate-200 whitespace-pre-wrap max-h-60 overflow-y-auto">
+        </div>
       </div>
 
       <div class="text-right">
-        <button onclick="closeModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold">Cerrar</button>
+        <button onclick="closeModal()"
+          class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold">Cerrar</button>
       </div>
     </div>
   </div>
@@ -395,12 +487,12 @@
         userId: 'user@pentest.com',
         fileName: 'auditoria-web-owasp.txt',
         s3Key: 'user@pentest.com/auditoria-web-owasp.txt',
-        fileContent: 'INFORME PENTESTING WEB:\n- Evaluación OWASP Top 10 completada.\n- Estado: Aprobado sin vulnerabilidades críticas.'
+        fileContent: 'INFORME PENTESTING WEB:\n- Evaluación OWASP Top 10 completada.\n- Estado: Aprobado sin vulnerabilidades críticas. esto es un mock'
       }
     ];
 
     // --- INITIALIZATION ---
-    window.onload = function() {
+    window.onload = function () {
       updateAuthUI();
       checkBackendHealth();
       navigateTo('catalog');
@@ -433,6 +525,12 @@
       if (viewName === 'catalog') fetchServices();
       if (viewName === 'profile') renderUserProfile();
       if (viewName === 'admin') renderAdminReportList();
+
+      // Ejemplo dentro de tu función que cambia de vista al panel admin:
+      if (viewName === 'admin') {
+        renderAdminReportList();
+        renderAdminServiceRequests();
+      }
     }
 
     // --- HEALTH CHECK FOR BACKEND API ---
@@ -459,7 +557,7 @@
     // --- SERVICES CATALOG ---
     async function fetchServices() {
       const grid = document.getElementById('services-grid');
-      
+
       try {
         const res = await fetch(`${API_BASE_URL}/services`);
         if (!res.ok) throw new Error("Error obteniendo catálogo");
@@ -500,7 +598,7 @@
               <span class="text-xs text-slate-500 block uppercase">Precio Auditoría</span>
               <span class="text-xl font-bold text-cyan-400">${typeof s.price === 'number' ? s.price.toFixed(2) + ' €' : s.price}</span>
             </div>
-            <button onclick="requestService('${s.name || s.title}')" class="px-4 py-2 bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-slate-200 text-xs font-bold rounded-lg transition">
+            <button onclick="requestService('${s.name || s.title}', '${s.id || 'SRV'}', ${typeof s.price === 'number' ? s.price : 0})" class="px-4 py-2 bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-slate-200 text-xs font-bold rounded-lg transition">
               Solicitar Auditoría
             </button>
           </div>
@@ -508,7 +606,7 @@
       `).join('');
     }
 
-    function requestService(serviceTitle) {
+    function requestService(serviceTitle, serviceId, servicePrice) {
       if (!currentUser) {
         showToast('Debes iniciar sesión para contratar un servicio', 'warning');
         navigateTo('login');
@@ -556,7 +654,7 @@
           currentToken = "mock_jwt_token_sample";
           localStorage.setItem('pentest_token', currentToken);
           localStorage.setItem('pentest_user', JSON.stringify(currentUser));
-          
+
           showToast(`Inicio de sesión emulado (${currentUser.roles[0]})`, 'info');
           updateAuthUI();
           navigateTo('profile');
@@ -621,45 +719,89 @@
 
       if (!currentUser) return;
 
-      // Filter local reports for this user
-      const userReports = localMockReports.filter(r => r.userId.toLowerCase() === currentUser.email.toLowerCase());
-      
+      let userReports = [];
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/reports`, {
+          cache: 'no-store',
+          headers: {
+            'Authorization': `Bearer ${currentToken}`
+          }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Error cargando informes');
+
+        const list = data.reports || data.items || [];
+        userReports = list.filter(
+          (r) => String(r.userId || r.userEmail || '').toLowerCase() === String(currentUser.email).toLowerCase()
+        );
+      } catch (err) {
+        // Respaldo local si la API no responde
+        userReports = localMockReports.filter(
+          (r) => String(r.userId || r.userEmail || '').toLowerCase() === String(currentUser.email).toLowerCase()
+        );
+      }
+
       badge.innerText = `${userReports.length} informes`;
 
       if (userReports.length === 0) {
         container.innerHTML = `
-          <div class="col-span-full p-8 text-center bg-slate-900/50 border border-slate-800 rounded-xl text-slate-500">
-            <i class="fa-solid fa-folder-open text-3xl mb-2 text-slate-600"></i>
-            <p class="text-sm">No se encontraron informes de auditoría asignados a tu cuenta (${currentUser.email}).</p>
-          </div>`;
+      <div class="col-span-full p-8 text-center bg-slate-900/50 border border-slate-800 rounded-xl text-slate-500">
+        <i class="fa-solid fa-folder-open text-3xl mb-2 text-slate-600"></i>
+        <p class="text-sm">No se encontraron informes de auditoría asignados a tu cuenta (${currentUser.email}).</p>
+      </div>
+    `;
         return;
       }
 
-      container.innerHTML = userReports.map(rep => `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 hover:border-slate-700 transition">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-mono text-cyan-400 font-bold">${rep.reportId}</span>
-            <span class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono">S3 Stored</span>
-          </div>
-          <h4 class="font-bold text-white text-md mb-1">${rep.fileName}</h4>
-          <p class="text-xs text-slate-400 font-mono mb-4 truncate">${rep.s3Key}</p>
-          <button onclick="openReportModal('${rep.reportId}')" class="w-full py-2 bg-cyan-500/10 hover:bg-cyan-500 hover:text-slate-950 text-cyan-400 border border-cyan-500/30 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-eye"></i> Leer Dictamen / Informe
-          </button>
-        </div>
-      `).join('');
+      container.innerHTML = userReports.map((rep) => `
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 hover:border-slate-700 transition">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-mono text-cyan-400 font-bold">${rep.reportId}</span>
+        <span class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono">S3 Stored</span>
+      </div>
+      <h4 class="font-bold text-white text-md mb-1">${rep.fileName}</h4>
+      <p class="text-xs text-slate-400 font-mono mb-4 truncate">${rep.s3Key}</p>
+      <button onclick="openReportModal('${rep.reportId}')" class="w-full py-2 bg-cyan-500/10 hover:bg-cyan-500 hover:text-slate-950 text-cyan-400 border border-cyan-500/30 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-eye"></i> Leer Dictamen / Informe
+      </button> 
+    </div>
+  `).join('');
     }
 
     // --- UPLOAD REPORT (ADMIN PANEL) ---
     async function handleUploadReport(e) {
       e.preventDefault();
-      
+
       const reportId = document.getElementById('report-id').value;
       const targetEmail = document.getElementById('report-target-user').value;
-      const fileName = document.getElementById('report-filename').value;
-      const fileContent = document.getElementById('report-content').value;
+      const fileInput = document.getElementById('reportFile');
+      const file = fileInput.files[0];
 
-      const payload = { reportId, fileName, fileContent, targetEmail };
+      if (!file) {
+        showToast('Selecciona un archivo PDF antes de subir', 'error');
+        return;
+      }
+
+      const fileName = document.getElementById('report-filename').value || file.name;
+
+      const fileBase64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64Data = String(reader.result).split(',')[1];
+          resolve(base64Data);
+        };
+        reader.onerror = () => reject(new Error('No se pudo leer el archivo PDF'));
+        reader.readAsDataURL(file);
+      });
+
+      const payload = {
+        reportId,
+        fileName,
+        fileBase64,
+        contentType: file.type || 'application/pdf',
+        targetEmail
+      };
 
       try {
         const res = await fetch(`${API_BASE_URL}/upload-report`, {
@@ -686,7 +828,7 @@
           fileContent: fileContent
         });
         localStorage.setItem('pentest_mock_reports', JSON.stringify(localMockReports));
-        
+
         showToast(`Informe registrado localmente para ${targetEmail}`, 'info');
       }
 
@@ -694,15 +836,61 @@
       renderAdminReportList();
     }
 
+    //solicitador de servicio de la tienda de pentesting
+    async function requestService(serviceTitle, serviceId, servicePrice) {
+      if (!currentToken) {
+        showToast("Inicia sesión para solicitar un servicio", "error");
+        return;
+      }
+
+      const payload = {
+        serviceId: serviceId,
+        serviceTitle: serviceTitle,
+        price: servicePrice
+      };
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/service-requests`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${currentToken}`
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "No se pudo enviar la solicitud");
+
+
+        showToast(`Solicitud enviada para "${service.title}"`, "success");
+      } catch (err) {
+        // Respaldo local si la API no responde
+        const localRequests = JSON.parse(localStorage.getItem("pentest_service_requests") || "[]");
+        localRequests.unshift({
+          requestId: `local-${Date.now().toString().slice(-5)}`,
+          userEmail: "user@pentest.com",
+          userRole: "basic",
+          serviceId: service.id,
+          serviceTitle: service.title,
+          price: service.price,
+          status: "Pendiente",
+          createdAt: new Date().toISOString()
+        });
+        localStorage.setItem("pentest_service_requests", JSON.stringify(localRequests));
+        showToast(`Solicitud guardada localmente para "${service.title}"`, "info");
+      }
+    }
+
     function renderAdminReportList() {
       const tbody = document.getElementById('admin-reports-table-body');
-      
+
       if (localMockReports.length === 0) {
         tbody.innerHTML = `<tr><td colSpan="4" class="px-4 py-6 text-center text-slate-500">Sin informes registrados.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = localMockReports.map(rep => `
+      tbody.innerHTML = localMockReports.map(rep => `f
         <tr class="hover:bg-slate-800/50 transition">
           <td class="px-4 py-3 font-mono text-cyan-400 text-xs">${rep.reportId}</td>
           <td class="px-4 py-3 font-mono text-xs text-white">${rep.userId}</td>
@@ -714,6 +902,39 @@
           </td>
         </tr>
       `).join('');
+    }
+
+    async function renderAdminServiceRequests() {
+      const tbody = document.getElementById("admin-service-requests-body");
+      if (!tbody) return;
+
+      let requests = [];
+      try {
+        const res = await fetch(`${API_BASE_URL}/service-requests`, {
+          headers: { "Authorization": `Bearer ${currentToken}` }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error cargando solicitudes");
+        requests = data.requests || [];
+      } catch (err) {
+        requests = JSON.parse(localStorage.getItem("pentest_service_requests") || "[]");
+      }
+
+      if (requests.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6">No hay solicitudes de servicios registradas todavía.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = requests.map((r) => `
+        <tr>
+          <td>${r.requestId}</td>
+          <td>${r.userEmail} (${r.userRole || "basic"})</td>
+          <td>${r.serviceTitle}</td>
+          <td>${r.price != null ? `${r.price} €` : "-"}</td>
+          <td>${r.status || "Pendiente"}</td>
+          <td>${r.createdAt ? new Date(r.createdAt).toLocaleString() : "-"}</td>
+        </tr>
+      `).join("");
     }
 
     // --- MODAL UTILS ---
@@ -776,7 +997,7 @@
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
-      
+
       const colors = {
         success: 'bg-emerald-950 border-emerald-500 text-emerald-200',
         error: 'bg-red-950 border-red-500 text-red-200',
@@ -805,4 +1026,5 @@
     }
   </script>
 </body>
+
 </html>

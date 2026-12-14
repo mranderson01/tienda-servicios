@@ -8,23 +8,21 @@ terraform {
   }
 }
 
-# Configuración del proveedor AWS para apuntar a LocalStack
+# Configuración del proveedor AWS alineada con .env para apuntar a Floci
 provider "aws" {
   region                      = "us-east-1"
-  access_key                  = "test"
-  secret_key                  = "test"
+  access_key                  = "mock_access_key"
+  secret_key                  = "mock_secret_key"
 
-  # Banderas necesesarias para engañar a terraform y evitar timeout con LocalStack
   skip_credentials_validation = true
   skip_requesting_account_id  = true
   skip_metadata_api_check     = true
   s3_use_path_style           = true
 
-  # Redirección de endpoints hacia LocalStack
   endpoints {
-    s3             = "http://127.0.0.1:4566"
-    secretsmanager = "http://127.0.0.1:4566" 
-    dynamodb       = "http://127.0.0.1:4566"
+    s3             = "http://localhost:4566"
+    secretsmanager = "http://localhost:4566"
+    dynamodb       = "http://localhost:4566"
   }
 }
 
@@ -34,18 +32,19 @@ resource "aws_s3_bucket" "tienda_assets" {
   force_destroy = true
 }
 
-# 2. Recurso: Secreto en AWS Secrets Manager para las credenciales del sistema
+# 2. Recurso: Secreto en AWS Secrets Manager con jwt_secret incluido
 resource "aws_secretsmanager_secret" "db_credentials" {
   name        = "tienda/db_credentials"
-  description = "Credenciales de conexion para la base de datos tiendadb"
+  description = "Credenciales y jwt_secret para tienda-servicios en Floci"
 }
 
 resource "aws_secretsmanager_secret_version" "db_credentials_val" {
-  secret_id     = aws_secretsmanager_secret.db_credentials.id
+  secret_id = aws_secretsmanager_secret.db_credentials.id
   secret_string = jsonencode({
-    username = "rodrigo"
-    password = "mi_password_segura"
-    database = "tiendadb"
+    jwt_secret = "SuperSecretJWTKey_2026!"
+    username   = "pentest_user"
+    password   = "RootUltraSecurePass_2026!"
+    database   = "pentest_store"
   })
 }
 
@@ -85,13 +84,12 @@ resource "aws_dynamodb_table" "informes" {
   }
 }
 
-# Outputs para verificar los resultados tras el despliegue
 output "s3_bucket_name" {
   value       = aws_s3_bucket.tienda_assets.bucket
-  description = "Nombre del bucket S3 creado en LocalStack"
+  description = "Nombre del bucket S3 creado en Floci"
 }
 
 output "secret_arn" {
   value       = aws_secretsmanager_secret.db_credentials.arn
   description = "ARN del secreto creado en Secrets Manager"
-}
+} 

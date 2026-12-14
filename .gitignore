@@ -15,6 +15,7 @@ npm-debug.log*
 *.tfvars
 *.tfstate
 *.tfstate.backup
+*.tfstate.*
 .terraform/
 .variables.tf
 .yaml
