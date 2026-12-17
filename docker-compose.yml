@@ -1,34 +1,15 @@
 services:
-  frontend:
-    image: nginx:alpine
-    ports:
-      - "8080:80"
-    volumes:
-      - ./frontend:/usr/share/nginx/html:ro
-    depends_on:
-      - backend
-    networks:
-      - tienda-network
-
   backend:
     build: ./backend
     ports:
       - "3000:3000"
+    env_file:
+      - .env
     environment:
       - PORT=3000
       - AWS_REGION=eu-north-1
-      - AWS_ENDPOINT_URL=http://floci:4566
-      - AWS_ACCESS_KEY_ID=mock_access_key
-      - AWS_SECRET_ACCESS_KEY=mock_secret_key
-    depends_on:
-      - floci
-    networks:
-      - tienda-network
-
-  floci:
-    image: floci/floci:latest
-    ports:
-      - "4566:4566"
+    volumes:
+      - ~/.aws:/home/appuser/.aws:ro
     networks:
       - tienda-network
 

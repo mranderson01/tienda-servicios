@@ -8,34 +8,20 @@ terraform {
   }
 }
 
-# Configuración del proveedor AWS alineada con .env para apuntar a Floci
 provider "aws" {
-  region                      = "us-east-1"
-  access_key                  = "mock_access_key"
-  secret_key                  = "mock_secret_key"
-
-  skip_credentials_validation = true
-  skip_requesting_account_id  = true
-  skip_metadata_api_check     = true
-  s3_use_path_style           = true
-
-  endpoints {
-    s3             = "http://localhost:4566"
-    secretsmanager = "http://localhost:4566"
-    dynamodb       = "http://localhost:4566"
-  }
+  region = "eu-north-1"
 }
 
 # 1. Recurso: Bucket S3 para almacenar archivos o medios de la tienda
 resource "aws_s3_bucket" "tienda_assets" {
-  bucket        = "tienda-servicios-assets"
+  bucket        = "tienda-servicios-assets-g04-2026"
   force_destroy = true
 }
 
 # 2. Recurso: Secreto en AWS Secrets Manager con jwt_secret incluido
 resource "aws_secretsmanager_secret" "db_credentials" {
   name        = "tienda/db_credentials"
-  description = "Credenciales y jwt_secret para tienda-servicios en Floci"
+  description = "Credenciales y jwt_secret para tienda-servicios"
 }
 
 resource "aws_secretsmanager_secret_version" "db_credentials_val" {
@@ -86,10 +72,10 @@ resource "aws_dynamodb_table" "informes" {
 
 output "s3_bucket_name" {
   value       = aws_s3_bucket.tienda_assets.bucket
-  description = "Nombre del bucket S3 creado en Floci"
+  description = "Nombre del bucket S3 creado"
 }
 
 output "secret_arn" {
   value       = aws_secretsmanager_secret.db_credentials.arn
   description = "ARN del secreto creado en Secrets Manager"
-} 
+}
