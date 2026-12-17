@@ -61,6 +61,45 @@ async function loadSecretsFromCloud() {
 // -------------------------------------------------------------
 // 🌱 Inicialización y Seeders en DynamoDB (NoSQL)
 // -------------------------------------------------------------
+
+async function ensureBucketExists() {
+  const bucketName = process.env.S3_BUCKET_NAME;
+  const region = process.env.AWS_REGION || "eu-north-1";
+
+  if (!bucketName) {
+    console.log("⚠️ S3_BUCKET_NAME no está definido en el entorno; se omite verificación de bucket.");
+    return;
+  }
+
+  try {
+    await s3Client.send(new HeadBucketCommand({ Bucket: bucketName }));
+    console.log(`✔ Bucket S3 "${bucketName}" verificado.`);
+  } catch (err) {
+    const status = err.$metadata?.httpStatusCode;
+    const isNotFound =
+      err.name === "NotFound" ||
+      err.name === "NoSuchBucket" ||
+      status === 404;
+
+    if (isNotFound) {
+      try {
+        const input = { Bucket: bucketName };
+        if (region !== "us-east-1") {
+          input.CreateBucketConfiguration = { LocationConstraint: region };
+        }
+        await s3Client.send(new CreateBucketCommand(input));
+        console.log(`✔ Bucket S3 "${bucketName}" creado en ${region}.`);
+      } catch (createErr) {
+        console.error(`❌ Error al crear el bucket S3 "${bucketName}":`, createErr);
+      }
+    } else {
+      console.error(`❌ Error al comprobar el bucket S3 "${bucketName}":`, err);
+    }
+  }
+}
+
+
+
 async function ensureUsersTable() {
   const tableName = "Users";
   try {
@@ -357,6 +396,7 @@ app.get("/api/v1/services", async (req, res) => {
 });
 
 // 4. Subir Informe de Auditoría a S3 de LocalStack y registrar metadatos en DynamoDB
+// 4. Subir Informe de Auditoría a S3 y registrar metadatos en DynamoDB
 app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
   const { fileName, fileBase64, fileContent, reportId, targetEmail, contentType } = req.body;
 
@@ -366,10 +406,10 @@ app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
     });
   }
 
-  const bucketName = process.env.S3_BUCKET_NAME;
+  const bucketName = process.env.S3_BUCKET_NAME || "tienda-servicios-assets-g02-2026";
   const ownerEmail = String(targetEmail || req.user.email || "").trim().toLowerCase();
   const cleanReportId = String(reportId).trim();
-  const s3Key = `${ownerEmail}/${cleanReportId}-${fileName}`;
+  const s3Key = `informes/${ownerEmail}/${cleanReportId}-${fileName}`;
   const bodyData = fileBase64 ? Buffer.from(fileBase64, "base64") : fileContent;
   const finalContentType = fileBase64 ? (contentType || "application/pdf") : "text/plain";
 
@@ -433,7 +473,6 @@ app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
     return res.status(500).json({ error: "Error interno al subir el informe a S3" });
   }
 });
-
 
 
 // Crear solicitud de servicio (usuario basic o autenticado)
@@ -568,5 +607,6 @@ const PORT = process.env.PORT;
 app.listen(PORT, async () => {
   console.log(`🚀 API corriendo en puerto ${PORT}`);
   await loadSecretsFromCloud();
+  await ensureBucketExists();
   await initNoSQLData();
 });
