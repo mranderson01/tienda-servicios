@@ -466,10 +466,8 @@
   <!-- JavaScript Application Logic -->
   <script>
     // --- APP CONFIG & STATE ---
-    const API_BASE_URL = 'http://localhost:3000/api/v1';
-    let currentUser = JSON.parse(localStorage.getItem('pentest_user')) || null;
-    let currentToken = localStorage.getItem('pentest_token') || null;
-    let mockMode = false;
+    const API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:3000/api/v1"  : `${window.location.origin}/api/v1`;
+     
 
     // Local Mock DB fallback for Offline/Frontend-only tests
     const localMockReports = JSON.parse(localStorage.getItem('pentest_mock_reports')) || [
