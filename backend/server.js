@@ -10,6 +10,8 @@ const { DynamoDBClient, CreateTableCommand, DescribeTableCommand } = require("@a
 const { DynamoDBDocumentClient, PutCommand, GetCommand, ScanCommand, QueryCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
 
 const app = express();
+app.use(express.json({ limit: "25mb" }));
+app.use(express.urlencoded({ extended: true, limit: "25mb" }));
 app.use(express.json());
 app.use(cors());
 
@@ -433,7 +435,7 @@ app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
   } catch (error) {
     if (error.name === "ConditionalCheckFailedException") {
       return res.status(409).json({
-        error: "Ya existe un informe con ese reportId para este usuario."
+        error: "Ya existe un informe con ese reportId."
       });
     }
     console.error("Error al registrar metadatos en DynamoDB:", error);

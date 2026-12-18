@@ -810,17 +810,17 @@
         showToast('Informe subido a S3 y registrado en DynamoDB con éxito', 'success');
 
       } catch (err) {
-        // Fallback local registry
+        console.warn('Fallback local por error en API:', err);
         localMockReports.push({
           reportId: reportId,
           userId: targetEmail,
           fileName: fileName,
-          s3Key: `${targetEmail}/${fileName}`,
-          fileContent: fileContent
+          s3Key: `informes/${targetEmail}/${reportId}-${fileName}`,
+          fileBase64: fileBase64
         });
         localStorage.setItem('pentest_mock_reports', JSON.stringify(localMockReports));
 
-        showToast(`Informe registrado localmente para ${targetEmail}`, 'info');
+        showToast(`No se pudo subir a AWS; guardado localmente para ${targetEmail}`, 'info');
       }
 
       document.getElementById('form-upload-report').reset();
