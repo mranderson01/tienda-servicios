@@ -1,5 +1,5 @@
 const express = require("express");
-const cors = require("cors");  
+const cors = require("cors");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const path = require("path");
@@ -28,11 +28,7 @@ const secretsClient = new SecretsManagerClient(awsConfig);
 const dynamoClient = new DynamoDBClient(awsConfig);
 const docClient = DynamoDBDocumentClient.from(dynamoClient);
 
-<<<<<<< HEAD
 
-=======
-  
->>>>>>> d8d286513af8ff4db0177ddffbf54a9ecf706cec
 // -------------------------------------------------------------
 // 🔒 Obtener secretos y configuración desde AWS Secrets Manager
 // -------------------------------------------------------------
@@ -273,11 +269,7 @@ async function initNoSQLData() {
         }
       }));
       console.log(`👤 Seeder: Usuario Básico (${basicEmail}) creado en DynamoDB.`);
-<<<<<<< HEAD
     }
-=======
-    } 
->>>>>>> d8d286513af8ff4db0177ddffbf54a9ecf706cec
   } catch (error) {
     console.error("❌ Error al inicializar datos en DynamoDB:", error);
   }
@@ -416,11 +408,7 @@ app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
     });
   }
 
-<<<<<<< HEAD
   const bucketName = process.env.S3_BUCKET_NAME;
-=======
-  const bucketName = process.env.S3_BUCKET_NAME || "tienda-servicios-assets-g02-2026";
->>>>>>> d8d286513af8ff4db0177ddffbf54a9ecf706cec
   const ownerEmail = String(targetEmail || req.user.email || "").trim().toLowerCase();
   const cleanReportId = String(reportId).trim();
   const s3Key = `informes/${ownerEmail}/${cleanReportId}-${fileName}`;
@@ -566,11 +554,6 @@ app.get("/api/v1/reports", authenticateToken, async (req, res) => {
       return res.status(400).json({ error: "El parámetro userId es requerido." });
     }
 
-<<<<<<< HEAD
-
-=======
-    
->>>>>>> d8d286513af8ff4db0177ddffbf54a9ecf706cec
     const adminRoleName = process.env.ROLE_ADMIN_NAME;
     const userRoles = Array.isArray(req.user.roles)
       ? req.user.roles
