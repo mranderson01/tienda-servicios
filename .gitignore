@@ -3,10 +3,9 @@ node_modules/
 backend/node_modules/
 
 # Archivos de entorno y credenciales sensibles
-.env
 *.pem
 *.key
-
+.env
 # Archivos del sistema y logs
 npm-debug.log*
 .DS_Store

@@ -1,5 +1,5 @@
 const express = require("express");
-const cors = require("cors");
+const cors = require("cors");  
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const path = require("path");
@@ -10,6 +10,8 @@ const { DynamoDBClient, CreateTableCommand, DescribeTableCommand } = require("@a
 const { DynamoDBDocumentClient, PutCommand, GetCommand, ScanCommand, QueryCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
 
 const app = express();
+app.use(express.json({ limit: "25mb" }));
+app.use(express.urlencoded({ extended: true, limit: "25mb" }));
 app.use(express.json());
 app.use(cors());
 
@@ -26,7 +28,11 @@ const secretsClient = new SecretsManagerClient(awsConfig);
 const dynamoClient = new DynamoDBClient(awsConfig);
 const docClient = DynamoDBDocumentClient.from(dynamoClient);
 
+<<<<<<< HEAD
 
+=======
+  
+>>>>>>> d8d286513af8ff4db0177ddffbf54a9ecf706cec
 // -------------------------------------------------------------
 // 🔒 Obtener secretos y configuración desde AWS Secrets Manager
 // -------------------------------------------------------------
@@ -61,6 +67,45 @@ async function loadSecretsFromCloud() {
 // -------------------------------------------------------------
 // 🌱 Inicialización y Seeders en DynamoDB (NoSQL)
 // -------------------------------------------------------------
+
+async function ensureBucketExists() {
+  const bucketName = process.env.S3_BUCKET_NAME;
+  const region = process.env.AWS_REGION || "eu-north-1";
+
+  if (!bucketName) {
+    console.log("⚠️ S3_BUCKET_NAME no está definido en el entorno; se omite verificación de bucket.");
+    return;
+  }
+
+  try {
+    await s3Client.send(new HeadBucketCommand({ Bucket: bucketName }));
+    console.log(`✔ Bucket S3 "${bucketName}" verificado.`);
+  } catch (err) {
+    const status = err.$metadata?.httpStatusCode;
+    const isNotFound =
+      err.name === "NotFound" ||
+      err.name === "NoSuchBucket" ||
+      status === 404;
+
+    if (isNotFound) {
+      try {
+        const input = { Bucket: bucketName };
+        if (region !== "us-east-1") {
+          input.CreateBucketConfiguration = { LocationConstraint: region };
+        }
+        await s3Client.send(new CreateBucketCommand(input));
+        console.log(`✔ Bucket S3 "${bucketName}" creado en ${region}.`);
+      } catch (createErr) {
+        console.error(`❌ Error al crear el bucket S3 "${bucketName}":`, createErr);
+      }
+    } else {
+      console.error(`❌ Error al comprobar el bucket S3 "${bucketName}":`, err);
+    }
+  }
+}
+
+
+
 async function ensureUsersTable() {
   const tableName = "Users";
   try {
@@ -228,7 +273,11 @@ async function initNoSQLData() {
         }
       }));
       console.log(`👤 Seeder: Usuario Básico (${basicEmail}) creado en DynamoDB.`);
+<<<<<<< HEAD
     }
+=======
+    } 
+>>>>>>> d8d286513af8ff4db0177ddffbf54a9ecf706cec
   } catch (error) {
     console.error("❌ Error al inicializar datos en DynamoDB:", error);
   }
@@ -357,6 +406,7 @@ app.get("/api/v1/services", async (req, res) => {
 });
 
 // 4. Subir Informe de Auditoría a S3 de LocalStack y registrar metadatos en DynamoDB
+// 4. Subir Informe de Auditoría a S3 y registrar metadatos en DynamoDB
 app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
   const { fileName, fileBase64, fileContent, reportId, targetEmail, contentType } = req.body;
 
@@ -366,10 +416,14 @@ app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
     });
   }
 
+<<<<<<< HEAD
   const bucketName = process.env.S3_BUCKET_NAME;
+=======
+  const bucketName = process.env.S3_BUCKET_NAME || "tienda-servicios-assets-g02-2026";
+>>>>>>> d8d286513af8ff4db0177ddffbf54a9ecf706cec
   const ownerEmail = String(targetEmail || req.user.email || "").trim().toLowerCase();
   const cleanReportId = String(reportId).trim();
-  const s3Key = `${ownerEmail}/${cleanReportId}-${fileName}`;
+  const s3Key = `informes/${ownerEmail}/${cleanReportId}-${fileName}`;
   const bodyData = fileBase64 ? Buffer.from(fileBase64, "base64") : fileContent;
   const finalContentType = fileBase64 ? (contentType || "application/pdf") : "text/plain";
 
@@ -393,7 +447,7 @@ app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
   } catch (error) {
     if (error.name === "ConditionalCheckFailedException") {
       return res.status(409).json({
-        error: "Ya existe un informe con ese reportId para este usuario."
+        error: "Ya existe un informe con ese reportId."
       });
     }
     console.error("Error al registrar metadatos en DynamoDB:", error);
@@ -433,7 +487,6 @@ app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
     return res.status(500).json({ error: "Error interno al subir el informe a S3" });
   }
 });
-
 
 
 // Crear solicitud de servicio (usuario basic o autenticado)
@@ -513,7 +566,11 @@ app.get("/api/v1/reports", authenticateToken, async (req, res) => {
       return res.status(400).json({ error: "El parámetro userId es requerido." });
     }
 
+<<<<<<< HEAD
 
+=======
+    
+>>>>>>> d8d286513af8ff4db0177ddffbf54a9ecf706cec
     const adminRoleName = process.env.ROLE_ADMIN_NAME;
     const userRoles = Array.isArray(req.user.roles)
       ? req.user.roles
@@ -568,5 +625,6 @@ const PORT = process.env.PORT;
 app.listen(PORT, async () => {
   console.log(`🚀 API corriendo en puerto ${PORT}`);
   await loadSecretsFromCloud();
+  await ensureBucketExists();
   await initNoSQLData();
 });
