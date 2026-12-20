@@ -475,7 +475,7 @@
   <!-- JavaScript Application Logic -->
   <script>
     // --- APP CONFIG & STATE ---
-    const API_BASE_URL = 'http://localhost:3000/api/v1';
+    const API_BASE_URL = 'window.location.origin/api/v1';
     let currentUser = JSON.parse(localStorage.getItem('pentest_user')) || null;
     let currentToken = localStorage.getItem('pentest_token') || null;
     let mockMode = false;
@@ -566,10 +566,6 @@
       } catch (err) {
         // Fallback Mock Services
         const mockServices = [
-          { id: "srv-1", name: "Auditoría Web & APIs (OWASP)", description: "Evaluación de vulnerabilidades OWASP Top 10 en aplicaciones web y APIs RESTful.", price: 499.99, time: "5 días" },
-          { id: "srv-2", name: "Pentesting de Red e Infraestructura", description: "Análisis de seguridad en redes internas, externas y configuraciones de cortafuegos.", price: 850.00, time: "7 días" },
-          { id: "srv-3", name: "Auditoría de Seguridad Cloud AWS", description: "Revisión de configuraciones en AWS IAM, S3 Buckets, Security Groups y VPC.", price: 1200.00, time: "10 días" },
-          { id: "srv-4", name: "Hacking Ético & Red Teaming", description: "Simulación de ciberataques avanzados para medir la capacidad de respuesta de la empresa.", price: 1500.00, time: "14 días" }
         ];
         renderServices(mockServices);
       }

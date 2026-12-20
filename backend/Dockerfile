@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev || npm install --omit=dev
 
-COPY --chown=appuser:appgroup . .
+COPY --chown=appuser:appgroup . ./
 USER appuser
 
 EXPOSE 3000

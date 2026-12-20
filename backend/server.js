@@ -2,6 +2,8 @@ const express = require("express");
 const cors = require("cors");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const path = require("path");
+
 const { S3Client, PutObjectCommand, HeadBucketCommand, CreateBucketCommand } = require('@aws-sdk/client-s3');
 const { SecretsManagerClient, GetSecretValueCommand } = require('@aws-sdk/client-secrets-manager');
 const { DynamoDBClient, CreateTableCommand, DescribeTableCommand } = require("@aws-sdk/client-dynamodb");
@@ -15,13 +17,7 @@ app.use(cors());
 // ☁️ Configuración común para LocalStack / AWS
 // -------------------------------------------------------------
 const awsConfig = {
-  region: process.env.AWS_REGION || "us-east-1",
-  endpoint: process.env.AWS_ENDPOINT || process.env.AWS_ENDPOINT_URL || "http://localhost:4566",
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || "mock_access_key",
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || "mock_secret_key",
-  },
-  forcePathStyle: true, // Obligatorio para S3 en LocalStack
+  region: process.env.AWS_REGION || "eu-north-1",
 };
 
 // Clientes AWS SDK v3
@@ -30,22 +26,29 @@ const secretsClient = new SecretsManagerClient(awsConfig);
 const dynamoClient = new DynamoDBClient(awsConfig);
 const docClient = DynamoDBDocumentClient.from(dynamoClient);
 
-let JWT_SECRET = process.env.JWT_SECRET || "fallback_secret_jwt";
+
+// -------------------------------------------------------------
+// 🔒 Obtener secretos y configuración desde AWS Secrets Manager
+// -------------------------------------------------------------
+let JWT_SECRET = process.env.JWT_SECRET;
+let ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+let BASIC_PASSWORD = process.env.BASIC_PASSWORD;
 
 // -------------------------------------------------------------
 // 🔒 Obtener secretos y configuración desde AWS Secrets Manager
 // -------------------------------------------------------------
 async function loadSecretsFromCloud() {
   try {
+    if (!process.env.AWS_SECRET_ID) return null;
     const command = new GetSecretValueCommand({
-      SecretId: process.env.AWS_SECRET_ID || "tienda/db_credentials"
+      SecretId: process.env.AWS_SECRET_ID
     });
     const response = await secretsClient.send(command);
     if (response.SecretString) {
       const secrets = JSON.parse(response.SecretString);
-      if (secrets.jwt_secret) {
-        JWT_SECRET = secrets.jwt_secret;
-      }
+      if (secrets.jwt_secret) JWT_SECRET = secrets.jwt_secret;
+      if (secrets.admin_password) ADMIN_PASSWORD = secrets.admin_password;
+      if (secrets.basic_password) BASIC_PASSWORD = secrets.basic_password;
       console.log("✔ Secretos cargados exitosamente desde AWS Secrets Manager.");
       return secrets;
     }
@@ -170,20 +173,20 @@ async function initNoSQLData() {
     }
 
     // 2. Seeder: Usuario Administrador por Defecto
-    const adminEmail = process.env.ADMIN_EMAIL || "admin@pentest.com";
-    const adminPass = process.env.ADMIN_PASSWORD || "Admin123*";
-    const adminName = process.env.ADMIN_NAME || "Administrador";
-    const adminLastName = process.env.ADMIN_LAST_NAME || "Sistema";
-    const adminPhone = process.env.ADMIN_PHONE || "";
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const adminPass = ADMIN_PASSWORD;
+    const adminName = process.env.ADMIN_NAME;
+    const adminLastName = process.env.ADMIN_LAST_NAME;
+    const adminPhone = process.env.ADMIN_PHONE;
 
-    const adminCheck = docClient.send(new GetCommand({
+    const adminCheck = await docClient.send(new GetCommand({
       TableName: "Users",
       Key: { email: adminEmail }
     }));
 
-    if (!adminCheck.Item) {
+    if (adminEmail && adminPass && !adminCheck.Item) {
       const hashedPassword = await bcrypt.hash(adminPass, 10);
-      docClient.send(new PutCommand({
+      await docClient.send(new PutCommand({
         TableName: "Users",
         Item: {
           email: adminEmail,
@@ -199,20 +202,20 @@ async function initNoSQLData() {
     }
 
     // 3. Seeder: Usuario Básico por Defecto
-    const basicEmail = process.env.BASIC_EMAIL || "user@pentest.com";
-    const basicPass = process.env.BASIC_PASSWORD || "User123*";
-    const basicName = process.env.BASIC_NAME || "Usuario Básico";
-    const basicLastName = process.env.BASIC_LAST_NAME || "Demo";
-    const basicPhone = process.env.BASIC_PHONE || "";
+    const basicEmail = process.env.BASIC_EMAIL;
+    const basicPass = BASIC_PASSWORD;
+    const basicName = process.env.BASIC_NAME;
+    const basicLastName = process.env.BASIC_LAST_NAME;
+    const basicPhone = process.env.BASIC_PHONE;
 
-    const basicCheck = docClient.send(new GetCommand({
+    const basicCheck = await docClient.send(new GetCommand({
       TableName: "Users",
       Key: { email: basicEmail }
     }));
 
-    if (!basicCheck.Item) {
+    if (basicEmail && basicPass && !basicCheck.Item) {
       const hashedPassword = await bcrypt.hash(basicPass, 10);
-      docClient.send(new PutCommand({
+      await docClient.send(new PutCommand({
         TableName: "Users",
         Item: {
           email: basicEmail,
@@ -226,12 +229,10 @@ async function initNoSQLData() {
       }));
       console.log(`👤 Seeder: Usuario Básico (${basicEmail}) creado en DynamoDB.`);
     }
-    console.log("🚀 Base de datos NoSQL (DynamoDB) inicializada correctamente.");
-  } catch (err) {
-    console.error("❌ Error al inicializar DynamoDB (¿Están creadas las tablas en LocalStack?):", err.message);
+  } catch (error) {
+    console.error("❌ Error al inicializar datos en DynamoDB:", error);
   }
 }
-
 // -------------------------------------------------------------
 // 🛡️ Middlewares de Seguridad y Autenticación
 // -------------------------------------------------------------
@@ -247,14 +248,11 @@ function authenticateToken(req, res, next) {
   });
 }
 
-function requireRole(roleName) {
-  return (req, res, next) => {
-    if (!req.user || !req.user.roles || !req.user.roles.includes(roleName)) {
-      return res.status(403).json({ error: `Acceso restringido: Requiere rol ${roleName}` });
-    }
-    next();
-  };
-}
+
+// 1. Rutas de la API primero
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true });
+});
 
 // -------------------------------------------------------------
 // 🌐 Endpoints de la API
@@ -368,7 +366,7 @@ app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
     });
   }
 
-  const bucketName = process.env.S3_BUCKET_NAME || "tienda-servicios-assets-seguro";
+  const bucketName = process.env.S3_BUCKET_NAME;
   const ownerEmail = String(targetEmail || req.user.email || "").trim().toLowerCase();
   const cleanReportId = String(reportId).trim();
   const s3Key = `${ownerEmail}/${cleanReportId}-${fileName}`;
@@ -502,11 +500,11 @@ app.get("/api/v1/service-requests", authenticateToken, async (req, res) => {
   }
 });
 
-  
+
 // Obtener informes de seguridad filtrados por userId
 app.get("/api/v1/reports", authenticateToken, async (req, res) => {
   try {
-    const requestedEmail = String(req.query.userId || req.query.email || req.user.email || "")
+    const requestedEmail = String(req.query.userId || req.query.email || req.user.email)
       .trim()
       .toLowerCase();
     const requesterEmail = String(req.user.email || "").trim().toLowerCase();
@@ -515,8 +513,13 @@ app.get("/api/v1/reports", authenticateToken, async (req, res) => {
       return res.status(400).json({ error: "El parámetro userId es requerido." });
     }
 
-    // Evita que un usuario consulte informes de otro correo salvo que tenga rol admin
-    const isAdmin = req.user.role === "admin";
+
+    const adminRoleName = process.env.ROLE_ADMIN_NAME;
+    const userRoles = Array.isArray(req.user.roles)
+      ? req.user.roles
+      : (req.user.roles ? [req.user.roles] : (req.user.role ? [req.user.role] : []));
+    const isAdmin = userRoles.includes(adminRoleName);
+
     if (!isAdmin && requestedEmail !== requesterEmail) {
       return res.status(403).json({ error: "No tienes permiso para ver los informes de otro usuario." });
     }
@@ -546,10 +549,21 @@ app.get("/api/v1/reports", authenticateToken, async (req, res) => {
 });
 
 
+// 2. Archivos estáticos del frontend
+// Cambia "public" por "frontend", "dist" o quita el segmento si están en la raíz de /app
+const staticDir = path.join(__dirname, "public");
+app.use(express.static(staticDir));
+
+
+// 3. Fallback para rutas de frontend (evitando rutas /api)
+app.get(/^(?!\/api).*/, (req, res) => {
+  res.sendFile(path.join(staticDir, "index.html"));
+});
+
 // -------------------------------------------------------------
 // 🚀 Arranque del Servidor
 // -------------------------------------------------------------
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT;
 
 app.listen(PORT, async () => {
   console.log(`🚀 API corriendo en puerto ${PORT}`);
