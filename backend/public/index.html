@@ -470,17 +470,8 @@
       ? "http://localhost:3000/api/v1"
       : `${window.location.origin}/api/v1`;
 
+    let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
 
-    // Local Mock DB fallback for Offline/Frontend-only tests
-    const localMockReports = JSON.parse(localStorage.getItem('pentest_mock_reports')) || [
-      {
-        reportId: 'rep-001',
-        userId: 'user@pentest.com',
-        fileName: 'auditoria-web-owasp.txt',
-        s3Key: 'user@pentest.com/auditoria-web-owasp.txt',
-        fileContent: 'INFORME PENTESTING WEB:\n- Evaluación OWASP Top 10 completada.\n- Estado: Aprobado sin vulnerabilidades críticas. esto es un mock'
-      }
-    ];
 
     // --- INITIALIZATION ---
     window.onload = function () {
