@@ -64,9 +64,11 @@ async function loadSecretsFromCloud() {
 // 🌱 Inicialización y Seeders en DynamoDB (NoSQL)
 // -------------------------------------------------------------
 
+const region = process.env.AWS_REGION || "eu-north-1";
+const s3Client = new S3Client({ region }); // Asegura misma región que LocationConstraint
+
 async function ensureBucketExists() {
   const bucketName = process.env.S3_BUCKET_NAME;
-  const region = process.env.AWS_REGION || "eu-north-1";
 
   if (!bucketName) {
     console.log("⚠️ S3_BUCKET_NAME no está definido en el entorno; se omite verificación de bucket.");
@@ -76,27 +78,35 @@ async function ensureBucketExists() {
   try {
     await s3Client.send(new HeadBucketCommand({ Bucket: bucketName }));
     console.log(`✔ Bucket S3 "${bucketName}" verificado.`);
+    return;
   } catch (err) {
-    const status = err.$metadata?.httpStatusCode;
-    const isNotFound =
-      err.name === "NotFound" ||
-      err.name === "NoSuchBucket" ||
-      status === 404;
+    const status = err?.$metadata?.httpStatusCode;
+    const code = err?.name || err?.Code;
+    const isNotFound = code === "NotFound" || code === "NoSuchBucket" || status === 404;
 
-    if (isNotFound) {
-      try {
-        const input = { Bucket: bucketName };
-        if (region !== "us-east-1") {
-          input.CreateBucketConfiguration = { LocationConstraint: region };
-        }
-        await s3Client.send(new CreateBucketCommand(input));
-        console.log(`✔ Bucket S3 "${bucketName}" creado en ${region}.`);
-      } catch (createErr) {
-        console.error(`❌ Error al crear el bucket S3 "${bucketName}":`, createErr);
-      }
-    } else {
-      console.error(`❌ Error al comprobar el bucket S3 "${bucketName}":`, err);
+    if (!isNotFound) {
+      console.error(`❌ Error al comprobar el bucket S3 "${bucketName}" (${code ?? status}):`, err);
+      throw err;
     }
+  }
+
+  try {
+    const input = { Bucket: bucketName };
+    if (region !== "us-east-1") {
+      input.CreateBucketConfiguration = { LocationConstraint: region }; //
+    }
+
+    await s3Client.send(new CreateBucketCommand(input));
+    console.log(`✔ Bucket S3 "${bucketName}" creado en ${region}.`);
+  } catch (createErr) {
+    const code = createErr?.name || createErr?.Code;
+    if (code === "BucketAlreadyOwnedByYou") {
+      console.log(`✔ Bucket S3 "${bucketName}" ya te pertenece.`);
+      return;
+    }
+
+    console.error(`❌ Error al crear el bucket S3 "${bucketName}" (${code}):`, createErr);
+    throw createErr;
   }
 }
 
