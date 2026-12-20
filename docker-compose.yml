@@ -7,13 +7,7 @@ services:
       - .env
     environment:
       - PORT=3000
-<<<<<<< HEAD
       - AWS_REGION=eu-north-1
-    volumes:
-      - ~/.aws:/home/appuser/.aws:ro
-=======
-      - AWS_REGION=eu-north-1 
->>>>>>> d8d286513af8ff4db0177ddffbf54a9ecf706cec
     networks:
       - tienda-network
 
