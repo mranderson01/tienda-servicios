@@ -612,7 +612,7 @@ app.get("/api/v1/reports/:reportId/url", async (req, res) => {
     }
 
     const command = new GetObjectCommand({
-      Bucket: process.env.S3_BUCKET_NAME || "tienda-servicios-assets-g04-2026",
+      Bucket: process.env.S3_BUCKET_NAME,
       Key: item.s3Key,
       ResponseContentType: "application/pdf",
       ResponseContentDisposition: `inline; filename="${(item.fileName || "informe.pdf").replace(/"/g, "")}"`
