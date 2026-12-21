@@ -7,6 +7,7 @@ const path = require("path");
 const { S3Client, PutObjectCommand, HeadBucketCommand, CreateBucketCommand, GetObjectCommand } = require('@aws-sdk/client-s3');
 const { SecretsManagerClient, GetSecretValueCommand } = require('@aws-sdk/client-secrets-manager');
 const { DynamoDBClient, CreateTableCommand, DescribeTableCommand } = require("@aws-sdk/client-dynamodb");
+const { unmarshall } = require("@aws-sdk/util-dynamodb");
 const { DynamoDBDocumentClient, PutCommand, GetCommand, ScanCommand, QueryCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
@@ -588,6 +589,19 @@ app.get("/api/v1/reports", authenticateToken, async (req, res) => {
     return res.status(500).json({ error: "Error interno al obtener los informes de seguridad" });
   }
 });
+
+async function getReportFromDynamo(reportId) {
+  const tableName = process.env.REPORTS_TABLE || "InformesSeguridad";
+  const result = await dynamoClient.send(
+    new GetItemCommand({
+      TableName: tableName,
+      Key: { reportId: { S: reportId } }
+    })
+  );
+  return result.Item ? unmarshall(result.Item) : null;
+}
+
+
 
 app.get("/api/v1/reports/:reportId/url", async (req, res) => {
   try {
