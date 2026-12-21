@@ -544,43 +544,55 @@ app.get("/api/v1/service-requests", authenticateToken, async (req, res) => {
 });
 
 
-// Obtener informes de seguridad filtrados por userId
+// Obtener informes de seguridad (todos si es admin sin userId, o filtrados por userId)
 app.get("/api/v1/reports", authenticateToken, async (req, res) => {
   try {
-    const requestedEmail = String(req.query.userId || req.query.email || req.user.email)
-      .trim()
-      .toLowerCase();
+    const rawUserId = String(req.query.userId || req.query.email || "").trim().toLowerCase();
     const requesterEmail = String(req.user.email || "").trim().toLowerCase();
 
-    if (!requestedEmail) {
-      return res.status(400).json({ error: "El parámetro userId es requerido." });
-    }
-
-    const adminRoleName = process.env.ROLE_ADMIN_NAME;
+    const adminRoleName = String(process.env.ROLE_ADMIN_NAME || "admin").trim().toLowerCase();
     const userRoles = Array.isArray(req.user.roles)
       ? req.user.roles
       : (req.user.roles ? [req.user.roles] : (req.user.role ? [req.user.role] : []));
-    const isAdmin = userRoles.includes(adminRoleName);
+    const normalizedRoles = userRoles.map(r => String(r).trim().toLowerCase());
+    const isAdmin = normalizedRoles.includes(adminRoleName);
 
-    if (!isAdmin && requestedEmail !== requesterEmail) {
+    const wantsAllReports = !rawUserId || rawUserId === "all" || rawUserId === "*";
+
+    if (wantsAllReports && !isAdmin) {
+      return res.status(400).json({ error: "El parámetro userId es requerido." });
+    }
+
+    const targetEmail = wantsAllReports ? null : rawUserId;
+
+    if (!isAdmin && targetEmail !== requesterEmail) {
       return res.status(403).json({ error: "No tienes permiso para ver los informes de otro usuario." });
     }
 
-    const result = await docClient.send(new QueryCommand({
-      TableName: "InformesSeguridad",
-      KeyConditionExpression: "userId = :uid",
-      ExpressionAttributeValues: {
-        ":uid": requestedEmail
-      },
-      // Opcional: orden descendente por reportId (false = de mayor a menor)
-      ScanIndexForward: false
-    }));
+    let reports = [];
 
-    const reports = result.Items || [];
+    if (isAdmin && wantsAllReports) {
+      const scanResult = await docClient.send(new ScanCommand({
+        TableName: "InformesSeguridad"
+      }));
+      reports = scanResult.Items || [];
+      reports.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
+    } else {
+      const result = await docClient.send(new QueryCommand({
+        TableName: "InformesSeguridad",
+        KeyConditionExpression: "userId = :uid",
+        ExpressionAttributeValues: {
+          ":uid": targetEmail
+        },
+        ScanIndexForward: false
+      }));
+      reports = result.Items || [];
+    }
 
     return res.json({
       status: "success",
-      userId: requestedEmail,
+      scope: isAdmin && wantsAllReports ? "all" : "user",
+      userId: targetEmail,
       count: reports.length,
       reports
     });
