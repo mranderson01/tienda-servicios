@@ -137,17 +137,7 @@
 
   <!-- Main Content Container -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-    <!-- Backend Status Banner -->
-    <div id="api-status-banner"
-      class="mb-6 p-3 rounded-lg border text-xs font-mono flex items-center justify-between bg-slate-900/60 border-slate-800 text-slate-400">
-      <div class="flex items-center gap-2">
-        <span id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
-        <span id="api-status-text">Comprobando conexión con la API en http://localhost:3000...</span>
-      </div>
-      <button onclick="checkBackendHealth()" class="hover:underline text-cyan-400"><i
-          class="fa-solid fa-rotate-right mr-1"></i> Recomprobar</button>
-    </div>
+ 
 
     <!-- VIEW 1: CATALOGO DE SERVICIOS -->
     <section id="view-catalog" class="view-section space-y-6">
@@ -484,8 +474,7 @@
 
     // --- INITIALIZATION ---
     window.onload = function () {
-      updateAuthUI();
-      checkBackendHealth();
+      updateAuthUI(); 
       navigateTo('catalog');
     };
 
