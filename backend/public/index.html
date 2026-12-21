@@ -1073,14 +1073,27 @@ function escapeHtml(value) {
 
 
     function getAuthToken() {
-    return (
-      localStorage.getItem("jwtToken") ||
-      localStorage.getItem("authToken") ||
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("jwtToken") ||
-      ""
-    );
+  const direct =
+    localStorage.getItem("pentest_token") ||
+    localStorage.getItem("jwtToken") ||
+    localStorage.getItem("authToken") ||
+    localStorage.getItem("token") ||
+    sessionStorage.getItem("pentest_token") ||
+    sessionStorage.getItem("jwtToken") ||
+    "";
+
+  if (direct) return direct;
+
+  const rawUser = localStorage.getItem("pentest_user") || sessionStorage.getItem("pentest_user");
+  if (rawUser) {
+    try {
+      const parsed = JSON.parse(rawUser);
+      if (parsed?.token) return parsed.token;
+    } catch (_) {}
   }
+
+  return "";
+}
 
   function getAuthHeaders() {
     const token = getAuthToken();
