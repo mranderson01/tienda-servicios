@@ -618,20 +618,30 @@ async function getReportFromDynamo(reportId, userId) {
 app.get("/api/v1/reports/:reportId/url", async (req, res) => {
   try {
     const { reportId } = req.params;
-    const item = await getReportFromDynamo(reportId); // debe devolver { reportId, userId, s3Key, fileName }
+    const requesterEmail = (req.header("x-user-email") || req.query.userId || "").trim();
+    const isAdmin = req.header("x-user-role") === "admin";
+
+    const item = await getReportFromDynamo(reportId, requesterEmail || null);
     if (!item || !item.s3Key) {
       return res.status(404).json({ error: "Informe o s3Key no encontrado" });
     }
 
+    if (!isAdmin && requesterEmail && item.userId && item.userId !== requesterEmail) {
+      return res.status(403).json({ error: "No autorizado para ver este informe" });
+    }
+
     const command = new GetObjectCommand({
       Bucket: process.env.S3_BUCKET_NAME || "tienda-servicios-assets-g04-2026",
-      Key: item.s3Key,
-      ResponseContentType: "application/pdf",
-      ResponseContentDisposition: `inline; filename="${(item.fileName || "informe.pdf").replace(/"/g, "")}"`
+      Key: item.s3Key
     });
 
     const downloadUrl = await getSignedUrl(s3Client, command, { expiresIn: 300 });
-    return res.json({ reportId: item.reportId, userId: item.userId, s3Key: item.s3Key, downloadUrl });
+    return res.json({
+      reportId: item.reportId,
+      userId: item.userId,
+      s3Key: item.s3Key,
+      downloadUrl
+    });
   } catch (err) {
     console.error("Error generando URL prefirmada:", err);
     return res.status(500).json({ error: "No se pudo generar la URL del informe" });
