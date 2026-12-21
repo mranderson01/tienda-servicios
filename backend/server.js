@@ -592,13 +592,13 @@ app.get("/api/v1/reports", authenticateToken, async (req, res) => {
 
 async function getReportFromDynamo(reportId) {
   const tableName = process.env.REPORTS_TABLE || "InformesSeguridad";
-  const result = await dynamoClient.send(
-    new GetItemCommand({
+  const result = await docClient.send(
+    new GetCommand({
       TableName: tableName,
-      Key: { reportId: { S: reportId } }
+      Key: { reportId }
     })
   );
-  return result.Item ? unmarshall(result.Item) : null;
+  return result.Item || null;
 }
 
 
