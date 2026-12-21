@@ -590,15 +590,27 @@ app.get("/api/v1/reports", authenticateToken, async (req, res) => {
   }
 });
 
-async function getReportFromDynamo(reportId) {
+async function getReportFromDynamo(reportId, userId) {
   const tableName = process.env.REPORTS_TABLE || "InformesSeguridad";
-  const result = await docClient.send(
-    new GetCommand({
+
+  if (userId) {
+    const result = await docClient.send(
+      new GetCommand({
+        TableName: tableName,
+        Key: { userId, reportId }
+      })
+    );
+    if (result.Item) return result.Item;
+  }
+
+  const scan = await docClient.send(
+    new ScanCommand({
       TableName: tableName,
-      Key: { reportId }
+      FilterExpression: "reportId = :rid",
+      ExpressionAttributeValues: { ":rid": reportId }
     })
   );
-  return result.Item || null;
+  return scan.Items?.[0] || null;
 }
 
 
