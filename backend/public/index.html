@@ -917,16 +917,34 @@
     }
 
     // --- MODAL UTILS ---
-    function openReportModal(reportId) {
-      const rep = localMockReports.find(r => r.reportId === reportId);
+    async function openReportModal(reportId) {
+      const allReports = [
+        ...(typeof localMockReports !== "undefined" ? localMockReports : []),
+        ...(typeof loadedReports !== "undefined" ? loadedReports : [])
+      ];
+      let rep = allReports.find(r => r.reportId === reportId);
+
+      if (!rep || (!rep.downloadUrl && !rep.url && !rep.fileContent)) {
+        const res = await fetch(`${API_BASE_URL}/reports/${encodeURIComponent(reportId)}`);
+        if (res.ok) {
+          rep = await res.json();
+        }
+      }
       if (!rep) return;
 
-      document.getElementById('modal-report-id').innerText = rep.reportId;
-      document.getElementById('modal-report-user').innerText = rep.userId;
-      document.getElementById('modal-report-key').innerText = rep.s3Key;
-      document.getElementById('modal-report-body').innerText = rep.fileContent || 'Sin contenido';
+      document.getElementById("modal-report-id").innerText = rep.reportId || reportId;
+      document.getElementById("modal-report-user").innerText = rep.userId || "";
+      document.getElementById("modal-report-key").innerText = rep.s3Key || "";
 
-      document.getElementById('report-modal').classList.remove('hidden');
+      const bodyEl = document.getElementById("modal-report-body");
+      const pdfUrl = rep.downloadUrl || rep.signedUrl || rep.url;
+      if (pdfUrl) {
+        bodyEl.innerHTML = `<iframe src="${pdfUrl}" class="w-full h-[70vh]" title="Informe PDF"></iframe>`;
+      } else {
+        bodyEl.innerText = rep.fileContent || "Sin contenido";
+      }
+
+      document.getElementById("report-modal").classList.remove("hidden");
     }
 
     function closeModal() {
