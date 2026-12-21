@@ -4,10 +4,11 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const path = require("path");
 
-const { S3Client, PutObjectCommand, HeadBucketCommand, CreateBucketCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, HeadBucketCommand, CreateBucketCommand, GetObjectCommand } = require('@aws-sdk/client-s3');
 const { SecretsManagerClient, GetSecretValueCommand } = require('@aws-sdk/client-secrets-manager');
 const { DynamoDBClient, CreateTableCommand, DescribeTableCommand } = require("@aws-sdk/client-dynamodb");
 const { DynamoDBDocumentClient, PutCommand, GetCommand, ScanCommand, QueryCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
+const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
 const app = express();
 app.use(express.json({ limit: "25mb" }));
@@ -588,6 +589,28 @@ app.get("/api/v1/reports", authenticateToken, async (req, res) => {
   }
 });
 
+app.get("/api/v1/reports/:reportId/url", async (req, res) => {
+  try {
+    const { reportId } = req.params;
+    const item = await getReportFromDynamo(reportId); // debe devolver { reportId, userId, s3Key, fileName }
+    if (!item || !item.s3Key) {
+      return res.status(404).json({ error: "Informe o s3Key no encontrado" });
+    }
+
+    const command = new GetObjectCommand({
+      Bucket: process.env.S3_BUCKET_NAME || "tienda-servicios-assets-g04-2026",
+      Key: item.s3Key,
+      ResponseContentType: "application/pdf",
+      ResponseContentDisposition: `inline; filename="${(item.fileName || "informe.pdf").replace(/"/g, "")}"`
+    });
+
+    const downloadUrl = await getSignedUrl(s3Client, command, { expiresIn: 300 });
+    return res.json({ reportId: item.reportId, userId: item.userId, s3Key: item.s3Key, downloadUrl });
+  } catch (err) {
+    console.error("Error generando URL prefirmada:", err);
+    return res.status(500).json({ error: "No se pudo generar la URL del informe" });
+  }
+});
 
 // 2. Archivos estáticos del frontend
 // Cambia "public" por "frontend", "dist" o quita el segmento si están en la raíz de /app
