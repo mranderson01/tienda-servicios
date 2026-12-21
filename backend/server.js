@@ -1,13 +1,15 @@
 const express = require("express");
-const cors = require("cors");  
+const cors = require("cors");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const path = require("path");
 
-const { S3Client, PutObjectCommand, HeadBucketCommand, CreateBucketCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, HeadBucketCommand, CreateBucketCommand, GetObjectCommand } = require('@aws-sdk/client-s3');
 const { SecretsManagerClient, GetSecretValueCommand } = require('@aws-sdk/client-secrets-manager');
 const { DynamoDBClient, CreateTableCommand, DescribeTableCommand } = require("@aws-sdk/client-dynamodb");
+const { unmarshall } = require("@aws-sdk/util-dynamodb");
 const { DynamoDBDocumentClient, PutCommand, GetCommand, ScanCommand, QueryCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
+const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
 const app = express();
 app.use(express.json({ limit: "25mb" }));
@@ -28,7 +30,7 @@ const secretsClient = new SecretsManagerClient(awsConfig);
 const dynamoClient = new DynamoDBClient(awsConfig);
 const docClient = DynamoDBDocumentClient.from(dynamoClient);
 
-  
+
 // -------------------------------------------------------------
 // 🔒 Obtener secretos y configuración desde AWS Secrets Manager
 // -------------------------------------------------------------
@@ -269,7 +271,7 @@ async function initNoSQLData() {
         }
       }));
       console.log(`👤 Seeder: Usuario Básico (${basicEmail}) creado en DynamoDB.`);
-    } 
+    }
   } catch (error) {
     console.error("❌ Error al inicializar datos en DynamoDB:", error);
   }
@@ -408,7 +410,7 @@ app.post("/api/v1/upload-report", authenticateToken, async (req, res) => {
     });
   }
 
-  const bucketName = process.env.S3_BUCKET_NAME || "tienda-servicios-assets-g02-2026";
+  const bucketName = process.env.S3_BUCKET_NAME;
   const ownerEmail = String(targetEmail || req.user.email || "").trim().toLowerCase();
   const cleanReportId = String(reportId).trim();
   const s3Key = `informes/${ownerEmail}/${cleanReportId}-${fileName}`;
@@ -554,7 +556,6 @@ app.get("/api/v1/reports", authenticateToken, async (req, res) => {
       return res.status(400).json({ error: "El parámetro userId es requerido." });
     }
 
-    
     const adminRoleName = process.env.ROLE_ADMIN_NAME;
     const userRoles = Array.isArray(req.user.roles)
       ? req.user.roles
@@ -589,6 +590,63 @@ app.get("/api/v1/reports", authenticateToken, async (req, res) => {
   }
 });
 
+async function getReportFromDynamo(reportId, userId) {
+  const tableName = process.env.REPORTS_TABLE || "InformesSeguridad";
+
+  if (userId) {
+    const result = await docClient.send(
+      new GetCommand({
+        TableName: tableName,
+        Key: { userId, reportId }
+      })
+    );
+    if (result.Item) return result.Item;
+  }
+
+  const scan = await docClient.send(
+    new ScanCommand({
+      TableName: tableName,
+      FilterExpression: "reportId = :rid",
+      ExpressionAttributeValues: { ":rid": reportId }
+    })
+  );
+  return scan.Items?.[0] || null;
+}
+
+
+
+app.get("/api/v1/reports/:reportId/url", async (req, res) => {
+  try {
+    const { reportId } = req.params;
+    const requesterEmail = (req.header("x-user-email") || req.query.userId || "").trim();
+    const isAdmin = req.header("x-user-role") === "admin";
+
+    const item = await getReportFromDynamo(reportId, requesterEmail || null);
+    if (!item || !item.s3Key) {
+      return res.status(404).json({ error: "Informe o s3Key no encontrado" });
+    }
+
+    if (!isAdmin && requesterEmail && item.userId && item.userId !== requesterEmail) {
+      return res.status(403).json({ error: "No autorizado para ver este informe" });
+    }
+
+    const command = new GetObjectCommand({
+      Bucket: process.env.S3_BUCKET_NAME || "tienda-servicios-assets-g04-2026",
+      Key: item.s3Key
+    });
+
+    const downloadUrl = await getSignedUrl(s3Client, command, { expiresIn: 300 });
+    return res.json({
+      reportId: item.reportId,
+      userId: item.userId,
+      s3Key: item.s3Key,
+      downloadUrl
+    });
+  } catch (err) {
+    console.error("Error generando URL prefirmada:", err);
+    return res.status(500).json({ error: "No se pudo generar la URL del informe" });
+  }
+});
 
 // 2. Archivos estáticos del frontend
 // Cambia "public" por "frontend", "dist" o quita el segmento si están en la raíz de /app

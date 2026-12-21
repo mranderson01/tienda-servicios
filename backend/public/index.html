@@ -200,7 +200,7 @@
             class="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg text-sm transition shadow-lg shadow-cyan-500/20 mt-2">
             Ingresar al Portal
           </button>
-        </form>  
+        </form>
       </div>
     </section>
 
@@ -456,21 +456,13 @@
   <!-- JavaScript Application Logic -->
   <script>
     // --- APP CONFIG & STATE ---
-    const API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" 
-    ? "http://localhost:3000/api/v1"
-    : `${window.location.origin}/api/v1`;
-     
+    const API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+      ? "http://localhost:3000/api/v1"
+      : `${window.location.origin}/api/v1`;
 
-    // Local Mock DB fallback for Offline/Frontend-only tests
-    const localMockReports = JSON.parse(localStorage.getItem('pentest_mock_reports')) || [
-      {
-        reportId: 'rep-001',
-        userId: 'user@pentest.com',
-        fileName: 'auditoria-web-owasp.txt',
-        s3Key: 'user@pentest.com/auditoria-web-owasp.txt',
-        fileContent: 'INFORME PENTESTING WEB:\n- Evaluación OWASP Top 10 completada.\n- Estado: Aprobado sin vulnerabilidades críticas. esto es un mock'
-      }
-    ];
+    let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+
+    let localMockReports = [];
 
     // --- INITIALIZATION ---
     window.onload = function () {
@@ -546,10 +538,6 @@
       } catch (err) {
         // Fallback Mock Services
         const mockServices = [
-          { id: "srv-1", name: "Auditoría Web & APIs (OWASP)", description: "Evaluación de vulnerabilidades OWASP Top 10 en aplicaciones web y APIs RESTful.", price: 499.99, time: "5 días" },
-          { id: "srv-2", name: "Pentesting de Red e Infraestructura", description: "Análisis de seguridad en redes internas, externas y configuraciones de cortafuegos.", price: 850.00, time: "7 días" },
-          { id: "srv-3", name: "Auditoría de Seguridad Cloud AWS", description: "Revisión de configuraciones en AWS IAM, S3 Buckets, Security Groups y VPC.", price: 1200.00, time: "10 días" },
-          { id: "srv-4", name: "Hacking Ético & Red Teaming", description: "Simulación de ciberataques avanzados para medir la capacidad de respuesta de la empresa.", price: 1500.00, time: "14 días" }
         ];
         renderServices(mockServices);
       }
@@ -918,16 +906,51 @@
     }
 
     // --- MODAL UTILS ---
-    function openReportModal(reportId) {
-      const rep = localMockReports.find(r => r.reportId === reportId);
-      if (!rep) return;
+    async function openReportModal(reportId) {
+      const headers = {};
+      if (typeof currentUser !== "undefined" && currentUser) {
+        if (currentUser.email) headers["x-user-email"] = currentUser.email;
+        if ((currentUser.roles || []).includes("admin")) headers["x-user-role"] = "admin";
+      }
 
-      document.getElementById('modal-report-id').innerText = rep.reportId;
-      document.getElementById('modal-report-user').innerText = rep.userId;
-      document.getElementById('modal-report-key').innerText = rep.s3Key;
-      document.getElementById('modal-report-body').innerText = rep.fileContent || 'Sin contenido';
+      let data = null;
+      try {
+        const res = await fetch(`${API_BASE_URL}/reports/${encodeURIComponent(reportId)}/url`, { headers });
+        if (res.ok) {
+          data = await res.json();
+        }
+      } catch (err) {
+        console.error("Error consultando /url:", err);
+      }
 
-      document.getElementById('report-modal').classList.remove('hidden');
+      const fallback = typeof localMockReports !== "undefined"
+        ? localMockReports.find(r => r.reportId === reportId)
+        : null;
+
+      const reportIdText = data?.reportId || fallback?.reportId || reportId;
+      const userText = data?.userId || fallback?.userId || "";
+      const keyText = data?.s3Key || fallback?.s3Key || "";
+      const signedUrl = data?.downloadUrl || "";
+
+      document.getElementById("modal-report-id").innerText = reportIdText;
+      document.getElementById("modal-report-user").innerText = userText;
+      document.getElementById("modal-report-key").innerText = keyText;
+
+      const bodyEl = document.getElementById("modal-report-body");
+      if (signedUrl) {
+        bodyEl.innerHTML = `
+      <div class="space-y-3">
+        <a href="${signedUrl}" target="_blank" rel="noopener noreferrer" class="underline text-sky-400">
+          Abrir PDF en pestaña nueva
+        </a>
+        <iframe src="${signedUrl}" class="w-full h-[70vh] rounded border border-slate-700" title="Informe PDF"></iframe>
+      </div>
+    `;
+      } else {
+        bodyEl.innerText = fallback?.fileContent || "No se pudo obtener la URL del informe.";
+      }
+
+      document.getElementById("report-modal").classList.remove("hidden");
     }
 
     function closeModal() {
