@@ -918,30 +918,47 @@
 
     // --- MODAL UTILS ---
     async function openReportModal(reportId) {
-      const allReports = [
-        ...(typeof localMockReports !== "undefined" ? localMockReports : []),
-        ...(typeof loadedReports !== "undefined" ? loadedReports : [])
-      ];
-      let rep = allReports.find(r => r.reportId === reportId);
-
-      if (!rep || (!rep.downloadUrl && !rep.url && !rep.fileContent)) {
-        const res = await fetch(`${API_BASE_URL}/reports/${encodeURIComponent(reportId)}`);
-        if (res.ok) {
-          rep = await res.json();
-        }
+      const headers = {};
+      if (typeof currentUser !== "undefined" && currentUser) {
+        if (currentUser.email) headers["x-user-email"] = currentUser.email;
+        if ((currentUser.roles || []).includes("admin")) headers["x-user-role"] = "admin";
       }
-      if (!rep) return;
 
-      document.getElementById("modal-report-id").innerText = rep.reportId || reportId;
-      document.getElementById("modal-report-user").innerText = rep.userId || "";
-      document.getElementById("modal-report-key").innerText = rep.s3Key || "";
+      let data = null;
+      try {
+        const res = await fetch(`${API_BASE_URL}/reports/${encodeURIComponent(reportId)}/url`, { headers });
+        if (res.ok) {
+          data = await res.json();
+        }
+      } catch (err) {
+        console.error("Error consultando /url:", err);
+      }
+
+      const fallback = typeof localMockReports !== "undefined"
+        ? localMockReports.find(r => r.reportId === reportId)
+        : null;
+
+      const reportIdText = data?.reportId || fallback?.reportId || reportId;
+      const userText = data?.userId || fallback?.userId || "";
+      const keyText = data?.s3Key || fallback?.s3Key || "";
+      const signedUrl = data?.downloadUrl || "";
+
+      document.getElementById("modal-report-id").innerText = reportIdText;
+      document.getElementById("modal-report-user").innerText = userText;
+      document.getElementById("modal-report-key").innerText = keyText;
 
       const bodyEl = document.getElementById("modal-report-body");
-      const pdfUrl = rep.downloadUrl || rep.signedUrl || rep.url;
-      if (pdfUrl) {
-        bodyEl.innerHTML = `<iframe src="${pdfUrl}" class="w-full h-[70vh]" title="Informe PDF"></iframe>`;
+      if (signedUrl) {
+        bodyEl.innerHTML = `
+      <div class="space-y-3">
+        <a href="${signedUrl}" target="_blank" rel="noopener noreferrer" class="underline text-sky-400">
+          Abrir PDF en pestaña nueva
+        </a>
+        <iframe src="${signedUrl}" class="w-full h-[70vh] rounded border border-slate-700" title="Informe PDF"></iframe>
+      </div>
+    `;
       } else {
-        bodyEl.innerText = rep.fileContent || "Sin contenido";
+        bodyEl.innerText = fallback?.fileContent || "No se pudo obtener la URL del informe.";
       }
 
       document.getElementById("report-modal").classList.remove("hidden");
