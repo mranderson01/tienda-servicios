@@ -850,27 +850,80 @@
       }
     }
 
-    function renderAdminReportList() {
-      const tbody = document.getElementById('admin-reports-table-body');
+    let adminReportsCache = [];
 
-      if (localMockReports.length === 0) {
-        tbody.innerHTML = `<tr><td colSpan="4" class="px-4 py-6 text-center text-slate-500">Sin informes registrados.</td></tr>`;
-        return;
-      }
+async function renderAdminReportList() {
+  const tbody = document.getElementById("admin-reports-table-body");
+  if (!tbody) return;
 
-      tbody.innerHTML = localMockReports.map(rep => `f
+  const token = getAuthToken();
+  if (!token) {
+    tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-6 text-center text-amber-400">Inicia sesión como administrador para ver los informes.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Cargando informes desde el servidor...</td></tr>`;
+
+  try {
+    const resp = await fetch("/api/v1/reports", {
+      method: "GET",
+      headers: getAuthHeaders()
+    });
+
+    if (resp.status === 401 || resp.status === 403) {
+      tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-6 text-center text-rose-400">Sesión caducada o sin permisos de administrador.</td></tr>`;
+      return;
+    }
+
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    const reports = Array.isArray(data.reports) ? data.reports : [];
+    adminReportsCache = reports;
+
+    if (reports.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Sin informes registrados.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = reports.map(rep => {
+      const reportId = String(rep.reportId || "");
+      const userId = String(rep.userId || rep.userEmail || "");
+      const fileName = String(rep.fileName || rep.s3Key || "");
+
+      return `
         <tr class="hover:bg-slate-800/50 transition">
-          <td class="px-4 py-3 font-mono text-cyan-400 text-xs">${rep.reportId}</td>
-          <td class="px-4 py-3 font-mono text-xs text-white">${rep.userId}</td>
-          <td class="px-4 py-3 font-mono text-xs text-slate-400">${rep.fileName}</td>
+          <td class="px-4 py-3 font-mono text-cyan-400 text-xs">${escapeHtml(reportId)}</td>
+          <td class="px-4 py-3 font-mono text-xs text-white">${escapeHtml(userId)}</td>
+          <td class="px-4 py-3 font-mono text-xs text-slate-400">${escapeHtml(fileName)}</td>
           <td class="px-4 py-3 text-right">
-            <button onclick="openReportModal('${rep.reportId}')" class="text-xs text-cyan-400 hover:text-cyan-300 font-semibold">
+            <button
+              type="button"
+              onclick="openReportModal('${encodeURIComponent(reportId)}', '${encodeURIComponent(userId)}')"
+              class="text-xs text-cyan-400 hover:text-cyan-300 font-semibold"
+            >
               <i class="fa-solid fa-eye"></i> Ver
             </button>
           </td>
         </tr>
-      `).join('');
-    }
+      `;
+    }).join("");
+  } catch (err) {
+    console.error("Error cargando informes del admin:", err);
+    tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-6 text-center text-rose-400">No se pudieron cargar los informes.</td></tr>`;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
     async function renderAdminServiceRequests() {
       const tbody = document.getElementById("admin-service-requests-body");
@@ -906,56 +959,46 @@
     }
 
     // --- MODAL UTILS ---
-    async function openReportModal(reportId) {
-      const headers = {};
-      if (typeof currentUser !== "undefined" && currentUser) {
-        if (currentUser.email) headers["x-user-email"] = currentUser.email;
-        if ((currentUser.roles || []).includes("admin")) headers["x-user-role"] = "admin";
-      }
+    async function openReportModal(encodedReportId, encodedUserId = "") {
+  const reportId = decodeURIComponent(encodedReportId || "");
+  const userId = decodeURIComponent(encodedUserId || "");
 
-      let data = null;
-      try {
-        const res = await fetch(`${API_BASE_URL}/reports/${encodeURIComponent(reportId)}/url`, { headers });
-        if (res.ok) {
-          data = await res.json();
-        }
-      } catch (err) {
-        console.error("Error consultando /url:", err);
-      }
+  const modal = document.getElementById("report-modal");
+  const viewer = document.getElementById("report-modal-frame") || document.querySelector("#report-modal iframe");
+  const titleEl = document.getElementById("report-modal-title");
 
-      const fallback = typeof localMockReports !== "undefined"
-        ? localMockReports.find(r => r.reportId === reportId)
-        : null;
+  if (titleEl) titleEl.textContent = `Informe ${reportId}`;
+  if (viewer) viewer.src = "about:blank";
+  if (modal) modal.classList.remove("hidden");
 
-      const reportIdText = data?.reportId || fallback?.reportId || reportId;
-      const userText = data?.userId || fallback?.userId || "";
-      const keyText = data?.s3Key || fallback?.s3Key || "";
-      const signedUrl = data?.downloadUrl || "";
+  try {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
+    const resp = await fetch(`/api/v1/reports/${encodeURIComponent(reportId)}/url${query}`, {
+      method: "GET",
+      headers: getAuthHeaders()
+    });
 
-      document.getElementById("modal-report-id").innerText = reportIdText;
-      document.getElementById("modal-report-user").innerText = userText;
-      document.getElementById("modal-report-key").innerText = keyText;
-
-      const bodyEl = document.getElementById("modal-report-body");
-      if (signedUrl) {
-        bodyEl.innerHTML = `
-      <div class="space-y-3">
-        <a href="${signedUrl}" target="_blank" rel="noopener noreferrer" class="underline text-sky-400">
-          Abrir PDF en pestaña nueva
-        </a>
-        <iframe src="${signedUrl}" class="w-full h-[70vh] rounded border border-slate-700" title="Informe PDF"></iframe>
-      </div>
-    `;
-      } else {
-        bodyEl.innerText = fallback?.fileContent || "No se pudo obtener la URL del informe.";
-      }
-
-      document.getElementById("report-modal").classList.remove("hidden");
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
     }
 
-    function closeModal() {
-      document.getElementById('report-modal').classList.add('hidden');
+    const data = await resp.json();
+    if (!data.downloadUrl) {
+      throw new Error("Respuesta sin downloadUrl");
     }
+
+    if (viewer) {
+      viewer.src = data.downloadUrl;
+    } else {
+      window.open(data.downloadUrl, "_blank", "noopener,noreferrer");
+    }
+  } catch (err) {
+    console.error("Error obteniendo URL del informe:", err);
+    if (typeof showToast === "function") {
+      showToast("No se pudo abrir el informe desde S3.", "error");
+    }
+  }
+}
 
     // --- AUTHENTICATION & UI SYNC ---
     function updateAuthUI() {
@@ -1027,6 +1070,26 @@
         toast.remove();
       }, 4000);
     }
+
+
+    function getAuthToken() {
+    return (
+      localStorage.getItem("jwtToken") ||
+      localStorage.getItem("authToken") ||
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("jwtToken") ||
+      ""
+    );
+  }
+
+  function getAuthHeaders() {
+    const token = getAuthToken();
+    const headers = { "Content-Type": "application/json" };
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    return headers;
+  }
   </script>
 </body>
 
