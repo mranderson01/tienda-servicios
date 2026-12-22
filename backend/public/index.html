@@ -681,48 +681,59 @@
       loadUserReports();
     }
 
-    async function loadUserReports() {
-      const container = document.getElementById('user-reports-list');
-      const badge = document.getElementById('report-count-badge');
+     async function loadUserReports() {
+  const container = document.getElementById('user-reports-list');
+  const badge = document.getElementById('report-count-badge');
 
-      if (!currentUser) return;
+  if (!currentUser || !currentUser.email) return;
 
-      let userReports = [];
+  const token =
+    (typeof currentToken === 'string' && currentToken) ||
+    localStorage.getItem('pentest_token') ||
+    sessionStorage.getItem('pentest_token') ||
+    '';
 
-      try {
-        const res = await fetch(`${API_BASE_URL}/reports`, {
-          cache: 'no-store',
-          headers: {
-            'Authorization': `Bearer ${currentToken}`
-          }
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Error cargando informes');
+  const email = String(currentUser.email).trim().toLowerCase();
+  const url = `${API_BASE_URL}/reports?userId=${encodeURIComponent(email)}`;
 
-        const list = data.reports || data.items || [];
-        userReports = list.filter(
-          (r) => String(r.userId || r.userEmail || '').toLowerCase() === String(currentUser.email).toLowerCase()
-        );
-      } catch (err) {
-        // Respaldo local si la API no responde
-        userReports = localMockReports.filter(
-          (r) => String(r.userId || r.userEmail || '').toLowerCase() === String(currentUser.email).toLowerCase()
-        );
-      }
+  let userReports = [];
 
-      badge.innerText = `${userReports.length} informes`;
+  try {
+    const res = await fetch(url, {
+      cache: 'no-store',
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+    });
 
-      if (userReports.length === 0) {
-        container.innerHTML = `
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Error ${res.status} cargando informes`);
+    }
+
+    const list = data.reports || data.items || [];
+    userReports = list.filter(
+      (r) => String(r.userId || r.userEmail || '').trim().toLowerCase() === email
+    );
+  } catch (err) {
+    console.warn('Fallo en API de informes, usando respaldo local:', err);
+    const fallback = Array.isArray(localMockReports) ? localMockReports : [];
+    userReports = fallback.filter(
+      (r) => String(r.userId || r.userEmail || '').trim().toLowerCase() === email
+    );
+  }
+
+  if (badge) badge.innerText = `${userReports.length} informes`;
+
+  if (userReports.length === 0) {
+    container.innerHTML = `
       <div class="col-span-full p-8 text-center bg-slate-900/50 border border-slate-800 rounded-xl text-slate-500">
         <i class="fa-solid fa-folder-open text-3xl mb-2 text-slate-600"></i>
         <p class="text-sm">No se encontraron informes de auditoría asignados a tu cuenta (${currentUser.email}).</p>
       </div>
     `;
-        return;
-      }
+    return;
+  }
 
-      container.innerHTML = userReports.map((rep) => `
+  container.innerHTML = userReports.map((rep) => `
     <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 hover:border-slate-700 transition">
       <div class="flex items-center justify-between mb-2">
         <span class="text-xs font-mono text-cyan-400 font-bold">${rep.reportId}</span>
@@ -732,10 +743,10 @@
       <p class="text-xs text-slate-400 font-mono mb-4 truncate">${rep.s3Key}</p>
       <button onclick="openReportModal('${rep.reportId}')" class="w-full py-2 bg-cyan-500/10 hover:bg-cyan-500 hover:text-slate-950 text-cyan-400 border border-cyan-500/30 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2">
         <i class="fa-solid fa-eye"></i> Leer Dictamen / Informe
-      </button> 
+      </button>
     </div>
   `).join('');
-    }
+}
 
     // --- UPLOAD REPORT (ADMIN PANEL) ---
     async function handleUploadReport(e) {
